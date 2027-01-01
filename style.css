@@ -48,7 +48,9 @@ button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px sol
 .auszeit small { display: block; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--text); }
 #kopf button.menue { width: 60px; font-size: 24px; }
 
-#info { flex: none; height: 16px; display: flex; gap: 16px; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+/* Halbzeitstand, Warnungen und Zeitstrafen stehen unter dem Spielstand */
+#info { height: 16px; display: flex; gap: 14px; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+#stand #info span { font-size: 12px; flex: none; }
 #info .rot { color: var(--rot); }
 
 /* Feste Zeile: was als Nächstes anzutippen ist */
@@ -95,8 +97,8 @@ button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px sol
 .spieler button.strafe .marke, .spieler button.gesperrt .marke { position: static; font-size: 11px; line-height: 12px; padding: 0; background: none; }
 .spieler .leer { border: 2px dashed var(--linie); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--neben); }
 
-.assist { flex: none; border: 2px dashed var(--linie); border-radius: 8px; padding: 0 3px 3px; }
-.assist.an { border: 2px solid var(--haupt); background: var(--hell); }
+.assist { flex: none; border: 2px solid transparent; border-top-color: var(--linie); padding: 0 3px 3px; }
+.assist.an { border: 2px solid var(--haupt); border-radius: 8px; background: var(--hell); }
 .assist.an h3 { color: var(--text); }
 .reihe8 { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
 #app .reihe8 button { min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; }
@@ -105,7 +107,7 @@ button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px sol
 .reihe8 .andere { font-size: 11px; }
 
 /* Gegner: immer rot gekennzeichnet */
-.gegner { flex: none; display: flex; flex-direction: column; gap: 6px; border-left: 3px solid var(--rot); padding-left: 6px; }
+.gegner { flex: none; display: flex; flex-direction: column; gap: 6px; }
 #app .gegner h3 { color: var(--rot); }
 .vier { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 56px; gap: 8px; }
 .aktionen .vier { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -120,7 +122,7 @@ button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px sol
 .aus { opacity: .3; }
 
 .nummern { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-auto-rows: 56px; gap: 8px; height: 120px; overflow: hidden; align-content: start; }
-.nummern button { border-radius: 999px; border-color: var(--rot); color: var(--rot); font-size: 18px; font-weight: 700; }
+.nummern button { border-radius: 999px; border-width: 1px; border-color: var(--rot); color: var(--rot); font-size: 18px; font-weight: 700; }
 .nummern.offen button { background: var(--tafel); border-width: 3px; }
 .nummern.offen button.gewaehlt { background: var(--rot); color: var(--tafel); }
 .nummern button.plus { border-style: dashed; }
@@ -144,6 +146,11 @@ svg.spielfeld { width: 100%; height: 100%; min-height: 0; }
 .spielfeld text.hell { fill: var(--weiss); }
 
 .aktionen { flex: none; display: flex; flex-direction: column; gap: 6px; }
+
+/* Vier ruhige Bereiche: unsere Spieler, Gegner, Wurfzonen, Aktionen */
+.block, .gegner, .wurf, .aktionen { background: var(--tafel); border-radius: 12px; padding: 6px; }
+.block { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.gegner { box-shadow: inset 0 0 0 1px var(--rot); }
 
 /* Rückmeldung beim Antippen */
 #app button:active:not(:disabled), button:active:not(:disabled) { background: var(--gelb); border-color: var(--gelb); color: var(--gelb-schrift); }
@@ -248,7 +255,9 @@ td:first-child, th:first-child { text-align: left; white-space: nowrap; }
   #app .gegner h3 { display: none; }
   #app h3 { line-height: 14px; font-size: 11px; }
   #app main > section { gap: 5px; }
-  .spieler { grid-auto-rows: 58px; }
+  .spieler { grid-auto-rows: 56px; }
+  .block, .gegner, .wurf, .aktionen { padding: 4px; }
+  .block { gap: 4px; }
   .nummern { grid-auto-rows: 48px; height: 104px; }
   #app .nummern button { min-height: 48px; }
 }

@@ -218,7 +218,7 @@
         'Auszeit ' + wer, el('small', {}, 'Halbzeit ' + alle.filter(a => a.halbzeit === hz).length + ' · Spiel ' + alle.length));
     };
     $('kopf').replaceChildren(
-      el('div', { id: 'stand' }, el('span', {}, 'VfV : ', gegner(spiel.gegner || 'Gegner')), el('b', {}, s[0] + ' : ', gegner(String(s[1])))),
+      el('div', { id: 'stand' }, el('span', {}, 'VfV : ', gegner(spiel.gegner || 'Gegner')), el('b', {}, s[0] + ' : ', gegner(String(s[1]))), $('info')),
       el('div', { class: 'oben' }, knopf('', uhrDialog, { id: 'uhr', title: 'Uhr stellen' }),
       knopf(an ? 'Pause' : 'Start', () => { if (an) L.pause(spiel, Date.now()); else L.start(spiel, Date.now()); geaendert(); }, { id: 'start', class: an ? '' : 'an' }),
       um(-10), um(10)),
@@ -397,7 +397,7 @@
       passt ? null : knopf('…', alleNummernDialog, { disabled: !!ui.wechsel }),
       knopf('+', neueNummerDialog, { class: 'plus', title: 'Gegnernummer hinzufügen', disabled: !!ui.wechsel }));
 
-    $('links').replaceChildren(el('div', { class: 'spielerblock' }, oben, bank), assistReihe(z, p),
+    $('links').replaceChildren(el('div', { class: 'block' }, el('div', { class: 'spielerblock' }, oben, bank), assistReihe(z, p)),
       el('div', { class: 'gegner' + (ui.wechsel ? ' aus' : '') },
         el('h3', {}, 'Gegner'),
         el('div', { class: 'vier' }, L.GEGNER.map(([k, name]) => knopf(name, () => erfasse(k, ''), { class: ART(k), disabled: !!ui.wechsel }))),
