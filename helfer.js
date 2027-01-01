@@ -14,6 +14,8 @@
   }
   const knopf = (text, click, extra) => el('button', Object.assign({ type: 'button', click }, extra), text);
   let timer;
+  /* Safari auf dem iPad zeigt den gedrückten Zustand sonst nicht */
+  document.addEventListener('touchstart', () => {}, { passive: true });
   function melde(text, warnung) {
     const m = $('meldung');
     m.textContent = text;

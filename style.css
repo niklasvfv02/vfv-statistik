@@ -1,156 +1,195 @@
-:root { --gruen: #00C281; --schwarz: #000; --weiss: #fff; --grau: #ececec; }
+/* Design „Flutlicht“: dunkel, wie die Statistikseite im Handball-Planer */
+@font-face { font-family: "Sora"; src: url("sora.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
+:root {
+  --grund: #12232e; --karte: #1b303d; --tafel: #0b1a24; --text: #e9eff2; --neben: #a5b6c0;
+  --linie: #2c4452; --rand: #4a6474; --haupt: #1f8f66; --hell: #21404a;
+  --gut: #dcefe2; --gut-schrift: #0d4a2f; --schlecht-rand: #dcb1ad; --rot: #ff9a8d;
+  --gelb: #f2c14e; --gelb-schrift: #2b2104; --weiss: #fff;
+  color-scheme: dark;
+}
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-body { font-family: -apple-system, system-ui, sans-serif; background: var(--weiss); color: var(--schwarz);
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--grund); }
+body { font-family: "Sora", -apple-system, system-ui, sans-serif; color: var(--text); font-variant-numeric: tabular-nums;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-button, select, input { font: inherit; color: var(--schwarz); touch-action: manipulation; }
-button { min-height: 60px; min-width: 0; border: 2px solid var(--schwarz); border-radius: 10px; background: var(--weiss);
-  font-weight: 700; line-height: 1.15; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-button:active { background: var(--gruen); }
-button:disabled { border-color: #999; color: #777; background: var(--weiss); cursor: default; }
-button.gruen { background: var(--gruen); }
-button.gewaehlt { background: var(--schwarz); color: var(--weiss); }
+button, select, input { font: inherit; color: var(--text); touch-action: manipulation; }
+button { min-height: 60px; min-width: 0; border: 2px solid var(--rand); border-radius: 8px; background: var(--karte);
+  font-weight: 600; line-height: 1.15; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { border-color: var(--linie); color: #8ea2ae; cursor: default; }
+button.gruen { background: var(--haupt); border-color: var(--haupt); color: var(--weiss); }
+button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px solid var(--haupt); }
 
-/* ---------- Spielansicht: Aufbau und Farben wie im Handball-Planer ---------- */
-:root { --rot: #b3261e; --hell: #e0f7ee; --linie: #d5e0db; --flaeche: #f3f7f5; --leise: #54625c;
-  --eng: "Barlow Condensed", "Avenir Next Condensed", "HelveticaNeue-CondensedBold", system-ui, sans-serif; }
-#app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 5px;
+/* ---------- Spielansicht ---------- */
+#app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 6px;
   padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
-#app button { min-height: 48px; border-radius: 8px; }
-#app h3 { font-size: 12px; line-height: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--leise);
+#app button { min-height: 56px; }
+#app h3 { font-size: 12px; line-height: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--neben);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
 
-#kopf { flex: none; display: flex; gap: 6px; align-items: center; background: var(--schwarz); color: var(--weiss); border-radius: 10px; padding: 5px 8px; }
-#kopf button { background: var(--schwarz); color: var(--weiss); border-color: var(--weiss); font-size: 15px; flex: none; }
-#kopf button.an { background: var(--gruen); border-color: var(--gruen); color: var(--schwarz); }
+/* Anzeigetafel: Spielstand links, rechts Uhr, darunter Halbzeit und Auszeiten */
+#kopf { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "stand oben" "stand unten";
+  gap: 8px 12px; align-items: center; background: var(--tafel); border-radius: 12px; padding: 6px 10px; }
+#kopf .oben { grid-area: oben; display: flex; gap: 8px; justify-content: flex-end; }
+#kopf .unten { grid-area: unten; display: flex; gap: 8px; justify-content: flex-end; }
+#kopf button { background: var(--tafel); font-size: 15px; flex: none; }
+#app #kopf .unten button { min-height: 48px; }
+#kopf button.an { background: var(--haupt); border-color: var(--haupt); color: var(--weiss); }
 #kopf button:disabled { opacity: .4; }
-#stand { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-#stand span { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#stand b { font-family: var(--eng); font-size: 40px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#kopf #uhr { font-family: var(--eng); font-size: 40px; width: 118px; color: var(--gruen); border-color: transparent; border-bottom: 2px dashed var(--gruen); border-radius: 0; font-variant-numeric: tabular-nums; }
-#start { width: 74px; }
-#kopf button.zehn { width: 56px; }
-#kopf button.halb { width: 98px; }
-#kopf button.auszeit { width: 112px; }
-.auszeit small { display: block; font-size: 10px; font-weight: 600; white-space: nowrap; }
-#kopf button.menue { width: 52px; font-size: 24px; }
+#stand { grid-area: stand; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+#stand span { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stand b { font-size: 60px; font-weight: 700; line-height: 1.05; white-space: nowrap; }
+#stand .geg { color: var(--rot); }
+#stand span.geg { font-size: inherit; }
+#kopf #uhr { font-size: 48px; font-weight: 700; line-height: 1; width: 188px; color: var(--weiss); border-color: transparent; border-bottom: 2px dashed var(--haupt); border-radius: 0; }
+#start { width: 96px; }
+#kopf button.zehn { width: 68px; }
+#kopf button.halb { width: 132px; font-size: 13px; }
+#kopf button.auszeit { width: 132px; font-size: 13px; }
+#kopf button.az-geg { border-color: var(--rot); color: var(--rot); }
+.auszeit small { display: block; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--text); }
+#kopf button.menue { width: 60px; font-size: 24px; }
 
-#info { flex: none; height: 18px; display: flex; gap: 16px; font-size: 14px; line-height: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+#info { flex: none; height: 16px; display: flex; gap: 16px; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; }
 #info .rot { color: var(--rot); }
 
-#hinweis { flex: none; display: flex; gap: 6px; align-items: center; border: 2px solid var(--linie); border-radius: 10px; background: var(--flaeche); padding: 2px; }
-#hinweis p { flex: 1; min-width: 0; font-weight: 800; font-size: 17px; line-height: 1.15; padding-left: 8px; max-height: 40px; overflow: hidden; }
-#hinweis button { flex: none; padding: 0 12px; font-size: 16px; }
-#hinweis.offen { background: var(--gruen); border-color: var(--schwarz); }
-#hinweis.frage { background: var(--weiss); border-color: var(--rot); }
-#hinweis button.an { background: var(--gruen); }
-#hinweis.offen button.an { background: var(--schwarz); color: var(--weiss); }
-#hinweis .imtor { width: 128px; white-space: nowrap; }
+/* Feste Zeile: was als Nächstes anzutippen ist */
+#hinweis { flex: none; display: flex; gap: 8px; align-items: stretch; height: 56px; }
+#hinweis p { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 10px; border: 3px solid var(--gelb); border-radius: 8px;
+  background: var(--gelb); color: var(--gelb-schrift); font-weight: 700; font-size: 15px; line-height: 1.2; overflow: hidden; }
+#hinweis p.neu { animation: neu .35s ease-out; }
+@keyframes neu { from { background: var(--weiss); border-color: var(--weiss); } }
+#hinweis.frage p { border-color: var(--rot); }
+#hinweis button { flex: none; padding: 0 10px; font-size: 14px; }
+#hinweis button.an { background: var(--haupt); border-color: var(--haupt); color: var(--weiss); }
+#hinweis .imtor { width: 128px; }
 #hinweis .wechsel { width: 124px; }
-#app #zurueck { width: 142px; background: var(--schwarz); color: var(--weiss); }
-#app #zurueck:disabled { background: var(--flaeche); color: #777; }
+#app #zurueck { width: 150px; background: var(--tafel); }
 
 #app main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-#app main > section { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+#app main > section { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 
-/* Spieler: auf dem Feld grün umrandet und zuerst, darunter die Bank */
-.spielerblock { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.spieler { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(48px, 1fr); gap: 2px 4px; min-height: 0; }
-.spieler.auffeld { flex: 2 1 0; }
-.spieler.bank { flex: 3 1 0; align-content: stretch; }
-.spieler button { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr 1fr; column-gap: 5px; align-items: center; text-align: left; padding: 0 5px; }
-.spieler b { grid-row: 1 / 3; font-family: var(--eng); font-size: 28px; line-height: 1; }
-.spieler span { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: end; }
-.spieler .zeit { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; align-self: start; }
-.spieler i { position: absolute; right: 2px; font-style: normal; font-size: 10px; font-weight: 800; line-height: 1.2; padding: 0 3px; border-radius: 4px; }
-.spieler .tormarke { top: 1px; background: var(--schwarz); color: var(--weiss); }
-.spieler .marke { bottom: 1px; background: var(--weiss); color: var(--rot); border: 1px solid var(--rot); }
-.spieler button.feld { border: 4px solid var(--gruen); background: var(--hell); }
+/* Spieler: auf dem Feld zuerst (grün umrandet), darunter die Bank */
+.spielerblock { flex: none; display: flex; flex-direction: column; gap: 8px; }
+.spieler { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 60px; gap: 8px; }
+.spieler button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 1px; }
+.spieler b { font-size: 24px; font-weight: 700; line-height: 1; }
+.spieler span { font-size: 11px; line-height: 13px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spieler .zeit { font-size: 11px; line-height: 12px; font-weight: 600; color: var(--neben); }
+.spieler .zeit:empty { display: none; }
+.spieler i { position: absolute; right: 0; top: 0; font-style: normal; font-size: 11px; font-weight: 700; line-height: 13px; padding: 0 2px; border-radius: 4px 0 4px 0; }
+.spieler .tormarke { top: auto; bottom: 0; left: 0; right: auto; border-radius: 0 4px 0 4px; background: var(--gut); color: var(--gut-schrift); }
+/* Strafenzähler unten rechts, damit die Rückennummer frei bleibt */
+.spieler .marke { top: auto; bottom: 0; color: var(--rot); }
+.spieler button.raus .zeit, .spieler button.rein .zeit { display: none; }
+.spieler button.raus .marke, .spieler button.rein .marke { position: static; line-height: 12px; padding: 0; }
+.spieler button.rein .marke { color: var(--weiss); }
+.spieler button.raus .tormarke { display: none; }
+.spieler button.feld { border: 2px solid var(--haupt); background: var(--hell); }
 .spieler button.strafe, .spieler button.gesperrt { border: 2px dashed var(--rot); }
 .spieler button.gesperrt { color: var(--rot); text-decoration: line-through; }
-.spieler button.raus { border: 4px solid var(--rot); background: var(--weiss); }
-.spieler button.rein { border: 4px solid var(--schwarz); background: var(--gruen); }
-.spieler button.gewaehlt { background: var(--schwarz); color: var(--gruen); outline: 4px solid var(--gruen); outline-offset: -6px; }
-.spieler .leer { border: 2px dashed var(--linie); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--leise); }
+.spieler button.raus { border: 4px solid var(--rot); background: var(--karte); }
+.spieler button.rein { border: 4px solid var(--gut); background: var(--haupt); }
+.spieler button.rein .zeit { color: var(--weiss); }
+.spieler button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px solid var(--haupt); }
+/* Während einer Strafe steht die Restzeit an der Stelle der Spielzeit, damit nichts die Nummer verdeckt */
+.spieler button.strafe .zeit, .spieler button.gesperrt .zeit { display: none; }
+.spieler button.strafe .marke, .spieler button.gesperrt .marke { position: static; font-size: 11px; line-height: 12px; padding: 0; background: none; }
+.spieler .leer { border: 2px dashed var(--linie); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--neben); }
 
-.assist { flex: none; border: 2px dashed var(--linie); border-radius: 8px; padding: 2px 4px 4px; }
-.assist.an { border: 2px solid var(--schwarz); background: var(--gruen); }
-.assist.an h3 { color: var(--schwarz); }
-.reihe8 { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
-.reihe8 button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; }
-.reihe8 b { font-family: var(--eng); font-size: 19px; line-height: 1; }
-.reihe8 span { font-size: 10px; max-width: 100%; white-space: nowrap; overflow: hidden; }
+.assist { flex: none; border: 2px dashed var(--linie); border-radius: 8px; padding: 0 3px 3px; }
+.assist.an { border: 2px solid var(--haupt); background: var(--hell); }
+.assist.an h3 { color: var(--text); }
+.reihe8 { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+#app .reihe8 button { min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; }
+.reihe8 b { font-size: 17px; line-height: 1.1; }
+.reihe8 span { font-size: 11px; max-width: 100%; white-space: nowrap; overflow: hidden; }
 .reihe8 .andere { font-size: 11px; }
-#app .reihe8 button:disabled { border-color: var(--linie); color: #8a948f; }
 
-.gegner { flex: none; display: flex; flex-direction: column; gap: 4px; }
-.vier { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.vier button { font-size: 14px; line-height: 1.1; padding: 0 9px 0 5px; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; position: relative; }
-/* gut = gefüllt mit +, schlecht = roter Rand mit −: auch ohne Farbe unterscheidbar */
-#app .vier button.gut { background: var(--gruen); }
-#app .vier button.schlecht { border: 3px solid var(--rot); color: var(--rot); }
-.vier button.gut::after, .vier button.schlecht::after { position: absolute; top: 0; right: 4px; font-size: 13px; font-weight: 800; }
+/* Gegner: immer rot gekennzeichnet */
+.gegner { flex: none; display: flex; flex-direction: column; gap: 6px; border-left: 3px solid var(--rot); padding-left: 6px; }
+#app .gegner h3 { color: var(--rot); }
+.vier { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 56px; gap: 8px; }
+.aktionen .vier { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.vier button { position: relative; font-size: 12px; padding: 0 3px; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+/* gut = helle Füllung mit +, schlecht = roter Rand mit −: nie nur über die Farbe */
+#app .vier button.gut { background: var(--gut); border-color: var(--gut); color: var(--gut-schrift); }
+#app .vier button.schlecht { border-color: var(--schlecht-rand); color: var(--rot); }
+.vier button.gut::after, .vier button.schlecht::after { position: absolute; top: 0; right: 4px; font-size: 14px; font-weight: 700; }
 .vier button.gut::after { content: "+"; }
 .vier button.schlecht::after { content: "−"; }
-#app .vier button.gewaehlt { background: var(--schwarz); color: var(--weiss); border-color: var(--schwarz); }
+#app .vier button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px solid var(--haupt); }
 .aus { opacity: .3; }
 
-.nummern { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-auto-rows: 48px; gap: 3px; height: 99px; overflow: hidden; align-content: start; }
-.nummern button { border-radius: 999px !important; font-family: var(--eng); font-size: 21px; }
-.nummern.offen button { background: var(--schwarz); color: var(--weiss); }
-.nummern.offen button.gewaehlt { background: var(--gruen); color: var(--schwarz); }
+.nummern { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-auto-rows: 56px; gap: 8px; height: 120px; overflow: hidden; align-content: start; }
+.nummern button { border-radius: 999px; border-color: var(--rot); color: var(--rot); font-size: 18px; font-weight: 700; }
+.nummern.offen button { background: var(--tafel); border-width: 3px; }
+.nummern.offen button.gewaehlt { background: var(--rot); color: var(--tafel); }
 .nummern button.plus { border-style: dashed; }
 
-/* Spielfeld mit Abwehrspielern links und rechts */
-.wurf { flex: 1; min-height: 0; display: grid; grid-template-columns: 76px minmax(0, 1fr) 76px; grid-template-rows: minmax(0, 1fr); gap: 6px; }
-.abwehr { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
-.abwehr p { font-size: 11px; line-height: 14px; font-weight: 800; text-align: center; color: var(--leise); }
-.abwehr button { flex: 1 1 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; }
-.abwehr b { font-size: 17px; line-height: 1; }
-.abwehr small { font-size: 9px; font-weight: 600; }
-#app .abwehr button:disabled { border-color: var(--linie); color: #8a948f; }
+/* Handballfeld mit Abwehrspielern links und rechts */
+.wurf { flex: 1; min-height: 0; display: grid; grid-template-columns: 112px minmax(0, 1fr) 112px; grid-template-rows: minmax(0, 1fr); gap: 8px; }
+.abwehr { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 16px; grid-auto-rows: minmax(48px, 80px); gap: 8px; align-content: start; min-height: 0; }
+.abwehr p { grid-column: 1 / -1; font-size: 11px; line-height: 16px; font-weight: 700; text-align: center; color: var(--neben); }
+#app .abwehr button { min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; }
+.abwehr b { font-size: 15px; line-height: 1.1; }
+.abwehr small { font-size: 11px; font-weight: 600; text-align: center; line-height: 1.1; }
 svg.spielfeld { width: 100%; height: 100%; min-height: 0; }
-.spielfeld .zone { fill: var(--weiss); stroke: var(--linie); stroke-width: 2; }
-.spielfeld.an .zone { fill: var(--hell); stroke: var(--gruen); cursor: pointer; }
-.spielfeld .zone.gewaehlt { fill: var(--schwarz); }
-.spielfeld .linien { fill: none; stroke: var(--schwarz); stroke-width: 3; pointer-events: none; }
+.spielfeld .zone { fill: var(--karte); stroke: var(--rand); stroke-width: 2; }
+.spielfeld.an .zone { cursor: pointer; }
+.spielfeld.an .zone:active { fill: var(--gelb); }
+.spielfeld .zone.gewaehlt { fill: var(--haupt); }
+.spielfeld .linien { fill: none; stroke: var(--text); stroke-width: 3; pointer-events: none; }
 .spielfeld .neun { stroke-dasharray: 9 7; }
-.spielfeld .tor { fill: var(--schwarz); }
-.spielfeld text { font: 800 19px var(--eng); text-anchor: middle; fill: var(--schwarz); pointer-events: none; }
+.spielfeld .tor { fill: var(--text); }
+.spielfeld text { font: 700 18px "Sora", system-ui, sans-serif; text-anchor: middle; fill: var(--text); pointer-events: none; }
 .spielfeld text.hell { fill: var(--weiss); }
 
-.aktionen { flex: none; display: flex; flex-direction: column; gap: 4px; }
+.aktionen { flex: none; display: flex; flex-direction: column; gap: 6px; }
 
-/* Menü und Auswahllisten in Dialogen */
+/* Rückmeldung beim Antippen */
+#app button:active:not(:disabled), button:active:not(:disabled) { background: var(--gelb); border-color: var(--gelb); color: var(--gelb-schrift); }
+
+/* ---------- Hochformat: untereinander ---------- */
+@media (orientation: portrait) {
+  #app main { display: flex; flex-direction: column; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #app main > section { flex: none; }
+  .wurf { flex: none; height: 230px; }
+  #kopf { gap: 8px; }
+  #stand b { font-size: 48px; }
+  #kopf #uhr { width: 168px; }
+  #kopf button.halb, #kopf button.auszeit { width: 120px; }
+  #hinweis .imtor { width: 118px; }
+  #hinweis button { font-size: 13px; padding: 0 4px; }
+  #hinweis p { font-size: 13px; padding: 0 6px; }
+  #hinweis .wechsel { width: 108px; }
+  #app #zurueck { width: 122px; }
+}
+
+/* ---------- Menü, Dialoge und die anderen Seiten ---------- */
 .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.auswahl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.auswahl button { min-height: 48px; font-size: 14px; padding: 0 3px; }
-.zeitbalken { position: relative; height: 22px; min-width: 240px; background: var(--grau); border-radius: 4px; overflow: hidden; }
-.zeitbalken i { position: absolute; top: 0; bottom: 0; background: var(--gruen); border-left: 1px solid var(--schwarz); }
-.zeitbalken u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--schwarz); }
+.auswahl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.auswahl button { min-height: 56px; font-size: 13px; padding: 0 3px; }
+.zeitbalken { position: relative; height: 22px; min-width: 240px; background: var(--tafel); border: 1px solid var(--linie); border-radius: 4px; overflow: hidden; }
+.zeitbalken i { position: absolute; top: 0; bottom: 0; background: var(--haupt); border-left: 1px solid var(--text); }
+.zeitbalken u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); }
 
-/* Meldung und Dialoge */
-#meldung { position: fixed; right: 80px; top: 14px; max-width: 46%; padding: 10px 14px; border-radius: 10px;
-  background: var(--schwarz); color: var(--weiss); font-weight: 800; font-size: 17px; z-index: 6; pointer-events: none; opacity: 0; }
+#meldung { position: fixed; right: 80px; top: 14px; max-width: 46%; padding: 10px 14px; border-radius: 8px; border: 2px solid var(--rand);
+  background: var(--tafel); color: var(--weiss); font-weight: 700; font-size: 16px; z-index: 6; pointer-events: none; opacity: 0; }
 #meldung.sichtbar { opacity: 1; }
-#meldung.warnung { background: var(--gruen); color: var(--schwarz); border: 4px solid var(--schwarz); }
-#dialog { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+#meldung.warnung { background: var(--gelb); color: var(--gelb-schrift); border: 4px solid var(--tafel); }
+/* Im Spiel erscheint die Meldung über dem Spielfeld, nicht über den Knöpfen */
+body.im-spiel #meldung { top: 210px; right: 12%; max-width: 32%; }
+#dialog { position: fixed; inset: 0; background: rgba(4, 12, 18, .75); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
 #dialog[hidden] { display: none; }
-.kasten { background: var(--weiss); border-radius: 14px; padding: 16px; width: min(640px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-.kasten h2 { font-size: 22px; }
-.kasten label { display: grid; grid-template-columns: 160px 1fr; align-items: center; gap: 8px; font-weight: 700; }
-.kasten select, .kasten input { min-height: 60px; border: 2px solid var(--schwarz); border-radius: 10px; padding: 0 10px; background: var(--weiss); font-size: 18px; width: 100%; }
+.kasten { background: var(--grund); border: 2px solid var(--rand); border-radius: 12px; padding: 16px; width: min(640px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.kasten h2 { font-size: 21px; font-weight: 600; }
+.kasten label { display: grid; grid-template-columns: 160px 1fr; align-items: center; gap: 8px; font-weight: 600; }
+.kasten select, .kasten input { min-height: 60px; border: 2px solid var(--rand); border-radius: 8px; padding: 0 10px; background: var(--karte); font-size: 18px; width: 100%; }
 .reihe { display: flex; gap: 8px; }
 .reihe > * { flex: 1; }
-.ziffern { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.liste { display: flex; flex-direction: column; gap: 4px; }
+.ziffern { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.liste { display: flex; flex-direction: column; gap: 8px; }
 .liste button { text-align: left; padding: 0 12px; flex: none; }
-.gross { font-size: 44px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
-
-#drehen { display: none; position: fixed; inset: 0; z-index: 10; background: var(--schwarz); color: var(--weiss); font-size: 28px; font-weight: 800; text-align: center; padding: 40% 24px 0; }
-@media (orientation: portrait) { body.im-spiel #drehen { display: block; } }
-#drehen .am-mac { display: none; font-size: 18px; margin-top: 24px; }
-@media (pointer: fine) { #drehen .am-mac { display: block; } }
+.gross { font-size: 44px; font-weight: 700; text-align: center; }
 
 /* Spielansicht und die anderen Seiten schließen sich aus */
 body:not(.im-spiel) #app { display: none; }
@@ -159,46 +198,66 @@ body.im-spiel #seite { display: none; }
   padding: max(12px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom)); }
 .blatt { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 .blatt > * { flex: none; }
-.blatt h1 { font-size: 28px; }
-.blatt h2 { font-size: 22px; border-bottom: 4px solid var(--gruen); padding-bottom: 4px; margin-top: 10px; }
-.blatt button { padding: 0 14px; font-size: 17px; }
-.blatt label { display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: center; gap: 8px; font-weight: 700; }
-.blatt input, .blatt select { min-height: 60px; min-width: 0; width: 100%; border: 2px solid var(--schwarz); border-radius: 10px; padding: 0 10px; background: var(--weiss); font-size: 18px; -webkit-user-select: text; user-select: text; }
-.blatt input:disabled { border-color: #999; color: #666; }
+.blatt h1 { font-size: 27px; font-weight: 600; }
+.blatt h2 { font-size: 20px; font-weight: 600; border-bottom: 3px solid var(--haupt); padding-bottom: 4px; margin-top: 10px; }
+.blatt button { padding: 0 14px; font-size: 16px; }
+.blatt label { display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: center; gap: 8px; font-weight: 600; }
+.blatt input, .blatt select { min-height: 60px; min-width: 0; width: 100%; border: 2px solid var(--rand); border-radius: 8px; padding: 0 10px; background: var(--karte); font-size: 17px; -webkit-user-select: text; user-select: text; }
+.blatt input:disabled { border-color: var(--linie); color: var(--neben); }
 .blatt .reihe { flex-wrap: wrap; }
 .blatt .reihe.oben { align-items: flex-start; }
 .blatt .reihe.oben > * { min-width: 300px; }
 .dateiknopf { display: flex; flex-direction: column; }
-.karte { border: 2px solid var(--schwarz); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-.karte b { font-size: 20px; }
+.karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.karte b { font-size: 19px; }
+.karte button { background: var(--grund); }
+.karte button.gruen { background: var(--haupt); }
+.karte button.gewaehlt { background: var(--tafel); }
 .spielerzeile { display: grid; grid-template-columns: 90px minmax(0, 1fr) 130px 64px; gap: 6px; }
-.warnung { font-weight: 800; border: 4px solid var(--schwarz); background: var(--gruen); border-radius: 10px; padding: 10px; }
-.klein { font-size: 14px; }
+.warnung { font-weight: 700; background: var(--gelb); color: var(--gelb-schrift); border-radius: 8px; padding: 10px; }
+.klein { font-size: 13px; color: var(--text); }
 .mitte { text-align: center; }
 .tabelle { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-th, td { border-bottom: 1px solid #999; padding: 8px 6px; text-align: center; font-size: 15px; }
-th { font-size: 13px; border-bottom: 3px solid var(--schwarz); }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid var(--linie); padding: 8px 6px; text-align: center; font-size: 14px; }
+th { font-size: 12px; border-bottom: 2px solid var(--rand); color: var(--neben); }
 td:first-child, th:first-child { text-align: left; white-space: nowrap; }
 .wurfbild { display: grid; gap: 4px; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(70px, auto); grid-template-areas: "LA tor RA" "DL KM DR" "RL RM RR" "GS GS GS"; }
-.zone { border: 2px solid var(--schwarz); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.zone b { font-size: 18px; }
+.zone { border: 2px solid var(--rand); border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.zone b { font-size: 17px; }
 .zone small { font-size: 12px; }
 .grafik { width: 100%; height: auto; }
+.grafik text { fill: var(--text); }
+.grafik .achse { stroke: var(--rand); }
+.grafik .halbzeit { stroke: var(--neben); stroke-dasharray: 4 4; }
+.grafik .vfv { fill: none; stroke: var(--haupt); stroke-width: 5; }
+.grafik .geg { fill: none; stroke: var(--rot); stroke-width: 2.5; }
 .kasten ul { padding-left: 20px; }
 .kasten > * { flex: none; }
-.balkenzeile { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 14px; font-weight: 700; }
-/* kleine iPads (mini, mit Balken unten): etwas weniger Abstand */
-@media (max-height: 735px) {
-  #app { gap: 3px; }
-  #kopf { padding-top: 2px; padding-bottom: 2px; }
-  #info { height: 15px; line-height: 15px; font-size: 13px; }
-  #app h3 { line-height: 13px; font-size: 11px; }
-  #app main > section { gap: 3px; }
-  .spielerblock { gap: 5px; }
-  .gegner, .aktionen, .vier, .nummern { gap: 3px; }
-  .nummern { height: 99px; }
-  .assist { padding-bottom: 2px; }
+.balkenzeile { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 13px; font-weight: 600; }
+
+/* kleine iPads (mini, mit Balken unten): etwas weniger Abstand; die Maße der Knöpfe bleiben */
+@media (orientation: landscape) and (max-height: 770px) {
+  #app { gap: 4px; }
+  #kopf { padding-top: 3px; padding-bottom: 3px; gap: 4px 12px; }
+  #app #kopf .oben button { min-height: 52px; }
+  #app #kopf .unten button { min-height: 48px; }
+  #stand b { font-size: 52px; }
+  #hinweis { height: 52px; }
+  #app #hinweis button { min-height: 52px; }
+  #app .gegner h3 { display: none; }
+  #app h3 { line-height: 14px; font-size: 11px; }
+  #app main > section { gap: 5px; }
+  .spieler { grid-auto-rows: 58px; }
+  .nummern { grid-auto-rows: 48px; height: 104px; }
+  #app .nummern button { min-height: 48px; }
 }
-/* Im Spiel erscheint die Meldung über dem Spielfeld, nicht über den Knöpfen im Kopf */
-body.im-spiel #meldung { top: 150px; right: 12%; max-width: 30%; }
+
+/* Gedruckt wird immer hell */
+@media print {
+  :root { --grund: #fff; --karte: #fff; --tafel: #fff; --text: #000; --neben: #333; --linie: #999; --rand: #666; --rot: #a62b22; color-scheme: light; }
+  html, body, #seite { height: auto; overflow: visible; }
+  button, #meldung, #dialog { display: none; }
+}
+/* Beim Torwart rückt die Spielzeit neben die Marke „TW“ */
+.spieler button:has(.tormarke) .zeit { padding-left: 16px; }

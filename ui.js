@@ -207,32 +207,34 @@
     return { halbzeit: hz, zeit: hz === 1 ? abgelaufen.bis : spiel.halbzeitSekunden + abgelaufen.bis - L.ende1(spiel) };
   }
 
-  /* ---------- Kopf: schwarzer Balken, Info-Zeile, Hinweiszeile ---------- */
+  /* ---------- Kopf: Anzeigetafel, Info-Zeile, Hinweiszeile ---------- */
   function zeichneKopf() {
     const s = L.stand(spiel), hz = spiel.uhr.halbzeit, an = L.laeuft(spiel, Date.now());
     const um = d => knopf((d > 0 ? '+' : '−') + Math.abs(d) + ' s', () => { L.stelleUhr(spiel, L.sekunde(spiel, Date.now()) + d, Date.now()); geaendert(); }, { class: 'zehn' });
+    const gegner = text => el('span', { class: 'geg' }, text);
     const az = (k, wer) => {
       const alle = spiel.aktionen.filter(a => a.aktion === k);
-      return el('button', { type: 'button', class: 'auszeit', click: () => { L.pause(spiel, Date.now()); erfasse(k, ''); }, disabled: !!ui.wechsel },
+      return el('button', { type: 'button', class: 'auszeit' + (k === 'ag' ? ' az-geg' : ''), click: () => { L.pause(spiel, Date.now()); erfasse(k, ''); }, disabled: !!ui.wechsel },
         'Auszeit ' + wer, el('small', {}, 'Halbzeit ' + alle.filter(a => a.halbzeit === hz).length + ' · Spiel ' + alle.length));
     };
     $('kopf').replaceChildren(
-      el('div', { id: 'stand' }, el('span', {}, 'VfV : ' + (spiel.gegner || 'Gegner')), el('b', {}, s[0] + ' : ' + s[1])),
-      knopf('', uhrDialog, { id: 'uhr', title: 'Uhr stellen' }),
+      el('div', { id: 'stand' }, el('span', {}, 'VfV : ', gegner(spiel.gegner || 'Gegner')), el('b', {}, s[0] + ' : ', gegner(String(s[1])))),
+      el('div', { class: 'oben' }, knopf('', uhrDialog, { id: 'uhr', title: 'Uhr stellen' }),
       knopf(an ? 'Pause' : 'Start', () => { if (an) L.pause(spiel, Date.now()); else L.start(spiel, Date.now()); geaendert(); }, { id: 'start', class: an ? '' : 'an' }),
-      um(-10), um(10),
+      um(-10), um(10)),
+      el('div', { class: 'unten' },
       knopf(hz === 1 ? '1. Halbzeit beenden' : '2. Halbzeit · zurück', halbzeitDialog, { class: 'halb' }),
       az('ao', 'VfV'), az('ag', 'Gegner'),
-      knopf('☰', menueDialog, { class: 'menue', title: 'Menü: Ansichten, Sichern, Export' }));
+      knopf('☰', menueDialog, { class: 'menue', title: 'Menü: Ansichten, Sichern, Export' })));
   }
 
   function zeichneInfo() {
     const z = Z.zustand(spiel, Date.now());
     const teile = [];
     if (spiel.uhr.halbzeit === 2) teile.push(el('span', {}, 'Halbzeitstand ' + L.stand(spiel, 1).join(' : ')));
-    if (!z.aktiv) teile.push(el('span', { class: 'rot' }, '⚠ Keine Aufstellung: keine Spielzeit'));
-    else if (z.frei < 0) teile.push(el('span', { class: 'rot' }, '⚠ Zu viele: ' + z.feld.length + ' auf dem Feld, erlaubt ' + z.erlaubt));
-    else if (z.frei > 0) teile.push(el('span', { class: 'rot' }, '⚠ Nur ' + z.feld.length + ' von ' + z.erlaubt + ' auf dem Feld'));
+    if (!z.aktiv) teile.push(el('span', { class: 'rot' }, 'Achtung: keine Aufstellung: keine Spielzeit'));
+    else if (z.frei < 0) teile.push(el('span', { class: 'rot' }, 'Achtung: zu viele, ' + z.feld.length + ' auf dem Feld, erlaubt ' + z.erlaubt));
+    else if (z.frei > 0) teile.push(el('span', { class: 'rot' }, 'Achtung: nur ' + z.feld.length + ' von ' + z.erlaubt + ' auf dem Feld'));
     if (z.aktiv && !z.tw) teile.push(el('span', { class: 'rot' }, 'Tor ist leer'));
     const strafen = L.strafen(spiel, Date.now()).map(x => {
       const wer = x.vfv ? spielerVon(x.a.spielerId) : gegnerVon(x.a.gegnerId);
@@ -290,10 +292,13 @@
           knopf(z.aktiv ? '⇄ Wechsel' : 'Aufstellung', () => beginneWechsel(), { class: 'wechsel' + (z.frei > 0 ? ' an' : '') }));
       }
     }
-    /* „Rückgängig“ steht immer ganz rechts */
-    knoepfe.push(knopf('↶ Rückgängig', rueckgaengig, { id: 'zurueck', disabled: !spiel.verlauf.length }));
+    /* Nach dem Speichern steht auch der nächste Schritt da */
+    if (!art && /^[✓↶]/.test(text)) text += ' · weiter antippen';
+    /* „Letzte rückgängig“ steht immer ganz rechts */
+    knoepfe.push(knopf('Letzte rückgängig', rueckgaengig, { id: 'zurueck', disabled: !spiel.verlauf.length }));
     $('hinweis').className = art;
-    $('hinweis').replaceChildren(el('p', { role: 'status' }, text), ...knoepfe);
+    $('hinweis').replaceChildren(el('p', { role: 'status', class: text + spiel.aktionen.length === ui.letzterText ? '' : 'neu' }, text), ...knoepfe);
+    ui.letzterText = text + spiel.aktionen.length;
   }
 
   /* ---------- Linke Hälfte: Spieler, „Assist von?“, Gegner ---------- */
@@ -331,14 +336,14 @@
     let klasse = z.feld.includes(id) ? 'feld' : '', marke = '';
     if (z.gesperrt.has(id)) { klasse += ' gesperrt'; marke = 'Rot'; }
     else if (z.strafe.has(id)) { klasse += ' strafe'; marke = '2′ ' + L.zeitText(z.strafe.get(id)); }
-    else if (strafen) marke = strafen + '× 2′';
+    else if (strafen) marke = '2′'.repeat(strafen);
     if (w && w.raus.includes(id)) { klasse += ' raus'; marke = '▼ raus'; }
     if (w && w.rein.includes(id)) { klasse += ' rein'; marke = '▲ rein'; }
     if (!w && ui.gewaehlt === id) klasse += ' gewaehlt';
     return el('button', { type: 'button', class: klasse, click: () => tippeSpieler(id), title: p.name },
       el('b', {}, String(p.nr)), el('span', {}, kurz(p)),
       el('small', { class: 'zeit', id: 'zeit-' + id }, z.aktiv ? L.zeitText(Math.floor(zeiten[id] || 0)) : ''),
-      imTor ? el('i', { class: 'tormarke' }, 'TOR') : null,
+      imTor ? el('i', { class: 'tormarke' }, 'TW') : null,
       marke ? el('i', { class: 'marke' }, marke) : null);
   }
 
@@ -379,12 +384,9 @@
     if (z.aktiv && vorher !== JSON.stringify(spiel.plaetze)) speichern();
     const oben = z.aktiv ? el('div', { class: 'spieler auffeld' }, p.feld.map(id => id ? spielerKnopf(id, z, zeiten) : el('div', { class: 'leer' }, 'frei'))) : null;
     const bank = el('div', { class: 'spieler bank' }, p.bank.map(id => id ? spielerKnopf(id, z, zeiten) : el('div', {})));
-    const spalten = Math.max(4, Math.ceil((z.aktiv ? Math.max(bankPlaetze(), p.bank.length) : p.bank.length) / (z.aktiv ? 3 : 4)));
+    const spalten = Math.max(7, Math.ceil((z.aktiv ? Math.max(bankPlaetze(), p.bank.length) : p.bank.length) / 2));
     bank.style.gridTemplateColumns = 'repeat(' + spalten + ', minmax(0, 1fr))';
-    if (oben) {
-      oben.style.flexGrow = Math.ceil(p.feld.length / 4);
-      bank.style.flexGrow = Math.max(1, Math.ceil(p.bank.length / spalten));
-    }
+    if (oben) oben.style.gridTemplateColumns = 'repeat(' + Math.max(7, p.feld.length) + ', minmax(0, 1fr))';
 
     const offenNr = !!(a && L.felder(a.aktion).gegnerNr && !a.gegnerId);
     const markiert = a ? a.gegnerId : ui.vor.gegnerId;
@@ -602,7 +604,7 @@
     }
     baue();
     dialog('Aktion ändern', box, el('div', { class: 'reihe' },
-      knopf('Löschen', () => { L.loesche(spiel, id); if (ui.offen === id) ui.offen = ''; if (ui.frage === id) ui.frage = ''; zu(); melde('Gelöscht – mit „Rückgängig“ zurückholen.'); geaendert(); }),
+      knopf('Löschen', () => { L.loesche(spiel, id); if (ui.offen === id) ui.offen = ''; if (ui.frage === id) ui.frage = ''; zu(); melde('Gelöscht – mit „Letzte rückgängig“ zurückholen.'); geaendert(); }),
       abbrechen(),
       knopf('Speichern', () => {
         if (L.felder(w.aktion).spieler && !w.spielerId) return melde('Bitte einen Spieler wählen.', true);
@@ -666,7 +668,7 @@
       melde('Gespeichert. Alle Spielzeiten sind neu berechnet.');
     };
     dialog(istStart ? 'Aufstellung ändern' : id ? 'Wechsel ändern' : 'Wechsel nachtragen', box, el('div', { class: 'reihe' },
-      id && !istStart ? knopf('Löschen', () => { Z.loescheWechsel(spiel, id, Date.now()); zu(); melde('Gelöscht – mit „Rückgängig“ zurückholen.'); geaendert(); }) : null,
+      id && !istStart ? knopf('Löschen', () => { Z.loescheWechsel(spiel, id, Date.now()); zu(); melde('Gelöscht – mit „Letzte rückgängig“ zurückholen.'); geaendert(); }) : null,
       abbrechen(), knopf('Speichern', uebernimm, { class: 'gruen' })));
   }
 

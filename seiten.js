@@ -281,7 +281,7 @@
       const abwehr = Object.entries(w.abwehr).map(([k, n]) => k + ' ' + n).join(', ');
       const d = el('div', { class: 'zone' }, el('b', {}, z), el('span', {}, w.wuerfe ? w.tore + '/' + w.wuerfe + ' · ' + w.quote : '–'), el('small', {}, abwehr));
       d.style.gridArea = z;
-      if (w.tore) d.style.background = 'rgba(0,194,129,' + (0.2 + 0.6 * w.tore / w.wuerfe) + ')';
+      if (w.tore) d.style.background = 'rgba(31,143,102,' + (0.25 + 0.75 * w.tore / w.wuerfe) + ')';
       return d;
     }));
     return el('div', {}, el('h3', {}, wer === 'vfv' ? 'VfV' : s.gegner || 'Gegner'), feld,
@@ -294,13 +294,13 @@
     const hoch = Math.max(5, ...verlauf.map(v => Math.max(v.vfv, v.geg)));
     const x = t => 30 + 560 * t / dauer, y = n => 180 - 165 * n / hoch;
     const bild = svg('svg', { viewBox: '0 0 600 200', class: 'grafik', role: 'img', 'aria-label': 'Torverlauf' });
-    bild.append(svg('line', { x1: 30, y1: 180, x2: 590, y2: 180, stroke: '#000' }),
-      svg('line', { x1: x(s.halbzeitSekunden), y1: 10, x2: x(s.halbzeitSekunden), y2: 180, stroke: '#999', 'stroke-dasharray': '4 4' }));
+    bild.append(svg('line', { x1: 30, y1: 180, x2: 590, y2: 180, class: 'achse' }),
+      svg('line', { x1: x(s.halbzeitSekunden), y1: 10, x2: x(s.halbzeitSekunden), y2: 180, class: 'halbzeit' }));
     [0, hoch].forEach(n => { const t = svg('text', { x: 4, y: y(n) + 4, 'font-size': 13 }); t.textContent = n; bild.append(t); });
-    [['vfv', '#00C281', 5], ['geg', '#000', 2.5]].forEach(([k, farbe, breite]) => {
+    ['vfv', 'geg'].forEach(k => {
       let pfad = 'M' + x(0) + ' ' + y(0);
       verlauf.forEach(v => { pfad += ' H' + x(v.aktion.zeit) + ' V' + y(v[k]); });
-      bild.append(svg('path', { d: pfad, fill: 'none', stroke: farbe, 'stroke-width': breite }));
+      bild.append(svg('path', { d: pfad, class: k }));
     });
     return bild;
   }
@@ -378,7 +378,7 @@
       gegner.length ? tabelle(['Nummer', 'Tore', 'davon 7m'], gegner.map(g => [g.gegner ? '#' + g.gegner.nr + ' ' + g.gegner.name : 'ohne Nummer', g.tore, g.sieben])) : el('p', {}, 'Noch keine Gegentore.'),
       el('h2', {}, 'Spielverlauf'),
       grafik(s, verlauf),
-      el('p', { class: 'klein' }, 'Dicke grüne Linie: VfV. Dünne schwarze Linie: Gegner. Gestrichelt: Halbzeit.'),
+      el('p', { class: 'klein' }, 'Dicke grüne Linie: VfV. Dünne rote Linie: Gegner. Gestrichelt: Halbzeit.'),
       tabelle(['Zeit', 'Stand', 'Tor durch'], verlauf.map(v => {
         const a = v.aktion, g = s.gegnerkader.find(x => x.id === a.gegnerId);
         return [L.zeitText(a.zeit), v.vfv + ' : ' + v.geg, a.spielerId ? name(a.spielerId) : 'Gegner' + (g ? ' #' + g.nr : '')];
