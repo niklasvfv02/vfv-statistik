@@ -207,6 +207,20 @@
     return { halbzeit: hz, zeit: hz === 1 ? abgelaufen.bis : spiel.halbzeitSekunden + abgelaufen.bis - L.ende1(spiel) };
   }
 
+  /* Schaltet nur die Farben um: kein Neuzeichnen, nichts am Spiel wird geändert. */
+  function designKnopf() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const bild = (klasse, pfad) => {
+      const s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+      s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', klasse); s.setAttribute('aria-hidden', 'true');
+      p.setAttribute('d', pfad); s.append(p);
+      return s;
+    };
+    return el('button', { type: 'button', class: 'design', title: 'Helles oder dunkles Design', click: () => window.Design.umschalten() },
+      bild('sonne', 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4'),
+      bild('mond', 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z'));
+  }
+
   /* ---------- Kopf: Anzeigetafel, Info-Zeile, Hinweiszeile ---------- */
   function zeichneKopf() {
     const s = L.stand(spiel), hz = spiel.uhr.halbzeit, an = L.laeuft(spiel, Date.now());
@@ -221,7 +235,7 @@
       el('div', { id: 'stand' }, el('span', {}, 'VfV : ', gegner(spiel.gegner || 'Gegner')), el('b', {}, s[0] + ' : ', gegner(String(s[1]))), $('info')),
       el('div', { class: 'oben' }, knopf('', uhrDialog, { id: 'uhr', title: 'Uhr stellen' }),
       knopf(an ? 'Pause' : 'Start', () => { if (an) L.pause(spiel, Date.now()); else L.start(spiel, Date.now()); geaendert(); }, { id: 'start', class: an ? '' : 'an' }),
-      um(-10), um(10)),
+      um(-10), um(10), designKnopf()),
       el('div', { class: 'unten' },
       knopf(hz === 1 ? '1. Halbzeit beenden' : '2. Halbzeit · zurück', halbzeitDialog, { class: 'halb' }),
       az('ao', 'VfV'), az('ag', 'Gegner'),

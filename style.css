@@ -1,11 +1,30 @@
-/* Design „Flutlicht“: dunkel, wie die Statistikseite im Handball-Planer */
+/* Zwei Designs. Alle Farben stehen nur in diesen beiden Blöcken; Maße sind in beiden gleich. */
 @font-face { font-family: "Sora"; src: url("sora.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
+/* Dunkel („Flutlicht“, wie im Handball-Planer) */
 :root {
-  --grund: #12232e; --karte: #1b303d; --tafel: #0b1a24; --text: #e9eff2; --neben: #a5b6c0;
-  --linie: #2c4452; --rand: #4a6474; --haupt: #1f8f66; --hell: #21404a;
-  --gut: #dcefe2; --gut-schrift: #0d4a2f; --schlecht-rand: #dcb1ad; --rot: #ff9a8d;
-  --gelb: #f2c14e; --gelb-schrift: #2b2104; --weiss: #fff;
+  --grund: #12232e; --karte: #1b303d; --tafel: #0b1a24; --text: #e9eff2; --neben: #a5b6c0; --stark: #ffffff;
+  --linie: #2c4452; --rand: #4a6474; --bereich-rand: transparent;
+  --haupt: #1f8f66; --fuell: #115c40; --auf-fuell: #ffffff; --hell: #21404a; --rein-rand: #dcefe2;
+  --gut: #dcefe2; --gut-rand: #dcefe2; --gut-schrift: #0d4a2f; --schlecht-rand: #dcb1ad; --rot: #ffb3a9;
+  --gelb: #f2c14e; --gelb-rand: #f2c14e; --gelb-schrift: #2b2104;
+  --aus-schrift: #8ea2ae; --aus-rand: #2c4452; --aus-deck: .3; --aus-deck-kopf: .4;
+  --wahl: #0b1a24; --auf-wahl: #ffffff;
+  --zone: #1b303d; --zone-wahl-rand: #ffffff; --schleier: rgba(4, 12, 18, .75);
+  --waerme: 17, 92, 64; --waerme-max: 1; --balken-leer: #0b1a24;
   color-scheme: dark;
+}
+/* Hell, für die Halle: weiß, fast schwarze Schrift, kräftige Ränder */
+:root[data-design="hell"] {
+  --grund: #ffffff; --karte: #ffffff; --tafel: #ffffff; --text: #0a1116; --neben: #1f2f39; --stark: #0a1116;
+  --linie: #5f737f; --rand: #33474f; --bereich-rand: #5f737f;
+  --haupt: #0f6b4a; --fuell: #0c5238; --auf-fuell: #ffffff; --hell: #d9ede2; --rein-rand: #0a1116;
+  --gut: #cfe9d9; --gut-rand: #0f6b4a; --gut-schrift: #083a25; --schlecht-rand: #8c1d12; --rot: #85190f;
+  --gelb: #ffd45c; --gelb-rand: #7a5600; --gelb-schrift: #201800;
+  --aus-schrift: #34444d; --aus-rand: #93a4ae; --aus-deck: 1; --aus-deck-kopf: 1;
+  --wahl: #0a1116; --auf-wahl: #ffffff;
+  --zone: #e6edf0; --zone-wahl-rand: #0a1116; --schleier: rgba(10, 17, 22, .6);
+  --waerme: 15, 107, 74; --waerme-max: .35; --balken-leer: #e6edf0;
+  color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--grund); }
@@ -14,9 +33,9 @@ body { font-family: "Sora", -apple-system, system-ui, sans-serif; color: var(--t
 button, select, input { font: inherit; color: var(--text); touch-action: manipulation; }
 button { min-height: 60px; min-width: 0; border: 2px solid var(--rand); border-radius: 8px; background: var(--karte);
   font-weight: 600; line-height: 1.15; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-button:disabled { border-color: var(--linie); color: #8ea2ae; cursor: default; }
-button.gruen { background: var(--haupt); border-color: var(--haupt); color: var(--weiss); }
-button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px solid var(--haupt); }
+button:disabled { border-color: var(--aus-rand); color: var(--aus-schrift); cursor: default; }
+button.gruen { background: var(--fuell); border-color: var(--haupt); color: var(--auf-fuell); }
+button.gewaehlt { background: var(--wahl); color: var(--auf-wahl); border: 5px solid var(--haupt); }
 
 /* ---------- Spielansicht ---------- */
 #app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 6px;
@@ -26,20 +45,20 @@ button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px sol
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
 
 /* Anzeigetafel: Spielstand links, rechts Uhr, darunter Halbzeit und Auszeiten */
-#kopf { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "stand oben" "stand unten";
+#kopf { box-shadow: inset 0 0 0 1px var(--bereich-rand); flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "stand oben" "stand unten";
   gap: 8px 12px; align-items: center; background: var(--tafel); border-radius: 12px; padding: 6px 10px; }
 #kopf .oben { grid-area: oben; display: flex; gap: 8px; justify-content: flex-end; }
 #kopf .unten { grid-area: unten; display: flex; gap: 8px; justify-content: flex-end; }
 #kopf button { background: var(--tafel); font-size: 15px; flex: none; }
 #app #kopf .unten button { min-height: 48px; }
-#kopf button.an { background: var(--haupt); border-color: var(--haupt); color: var(--weiss); }
-#kopf button:disabled { opacity: .4; }
+#kopf button.an { background: var(--fuell); border-color: var(--haupt); color: var(--auf-fuell); }
+#kopf button:disabled { opacity: var(--aus-deck-kopf); border-style: dashed; }
 #stand { grid-area: stand; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 #stand span { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #stand b { font-size: 60px; font-weight: 700; line-height: 1.05; white-space: nowrap; }
 #stand .geg { color: var(--rot); }
 #stand span.geg { font-size: inherit; }
-#kopf #uhr { font-size: 48px; font-weight: 700; line-height: 1; width: 188px; color: var(--weiss); border-color: transparent; border-bottom: 2px dashed var(--haupt); border-radius: 0; }
+#kopf #uhr { font-size: 48px; font-weight: 700; line-height: 1; width: 188px; color: var(--stark); border-color: transparent; border-bottom: 2px dashed var(--haupt); border-radius: 0; }
 #start { width: 96px; }
 #kopf button.zehn { width: 68px; }
 #kopf button.halb { width: 132px; font-size: 13px; }
@@ -47,6 +66,11 @@ button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px sol
 #kopf button.az-geg { border-color: var(--rot); color: var(--rot); }
 .auszeit small { display: block; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--text); }
 #kopf button.menue { width: 60px; font-size: 24px; }
+/* Sonne/Mond: zeigt, wohin ein Tipp umschaltet */
+#kopf button.design { width: 60px; display: flex; align-items: center; justify-content: center; padding: 0; }
+.design svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.design .mond, :root[data-design="hell"] .design .sonne { display: none; }
+:root[data-design="hell"] .design .mond { display: block; }
 
 /* Halbzeitstand, Warnungen und Zeitstrafen stehen unter dem Spielstand */
 #info { height: 16px; display: flex; gap: 14px; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; }
@@ -55,13 +79,13 @@ button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px sol
 
 /* Feste Zeile: was als Nächstes anzutippen ist */
 #hinweis { flex: none; display: flex; gap: 8px; align-items: stretch; height: 56px; }
-#hinweis p { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 10px; border: 3px solid var(--gelb); border-radius: 8px;
+#hinweis p { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 10px; border: 3px solid var(--gelb-rand); border-radius: 8px;
   background: var(--gelb); color: var(--gelb-schrift); font-weight: 700; font-size: 15px; line-height: 1.2; overflow: hidden; }
 #hinweis p.neu { animation: neu .35s ease-out; }
-@keyframes neu { from { background: var(--weiss); border-color: var(--weiss); } }
+@keyframes neu { from { background: var(--auf-fuell); border-color: var(--stark); } }
 #hinweis.frage p { border-color: var(--rot); }
 #hinweis button { flex: none; padding: 0 10px; font-size: 14px; }
-#hinweis button.an { background: var(--haupt); border-color: var(--haupt); color: var(--weiss); }
+#hinweis button.an { background: var(--fuell); border-color: var(--haupt); color: var(--auf-fuell); }
 #hinweis .imtor { width: 128px; }
 #hinweis .wechsel { width: 124px; }
 #app #zurueck { width: 150px; background: var(--tafel); }
@@ -83,15 +107,20 @@ button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px sol
 .spieler .marke { top: auto; bottom: 0; color: var(--rot); }
 .spieler button.raus .zeit, .spieler button.rein .zeit { display: none; }
 .spieler button.raus .marke, .spieler button.rein .marke { position: static; line-height: 12px; padding: 0; }
-.spieler button.rein .marke { color: var(--weiss); }
+.spieler button.rein .marke { color: var(--auf-fuell); }
 .spieler button.raus .tormarke { display: none; }
-.spieler button.feld { border: 2px solid var(--haupt); background: var(--hell); }
+/* Auf dem Feld: doppelt so dicker Rahmen, also auch ohne Farbe von der Bank zu unterscheiden */
+.spieler button.feld { border: 2px solid var(--haupt); background: var(--hell); box-shadow: inset 0 0 0 2px var(--haupt); }
 .spieler button.strafe, .spieler button.gesperrt { border: 2px dashed var(--rot); }
 .spieler button.gesperrt { color: var(--rot); text-decoration: line-through; }
-.spieler button.raus { border: 4px solid var(--rot); background: var(--karte); }
-.spieler button.rein { border: 4px solid var(--gut); background: var(--haupt); }
-.spieler button.rein .zeit { color: var(--weiss); }
-.spieler button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px solid var(--haupt); }
+.spieler button.raus { border: 4px solid var(--rot); background: var(--karte); box-shadow: none; }
+.spieler button.rein { border: 4px solid var(--rein-rand); background: var(--fuell); color: var(--auf-fuell); box-shadow: none; }
+.spieler button.rein .zeit { color: var(--auf-fuell); }
+.spieler button.gewaehlt { background: var(--wahl); color: var(--auf-wahl); border: 5px solid var(--haupt); box-shadow: none; }
+.spieler button.gesperrt, .spieler button.strafe { box-shadow: none; }
+/* Ausgewählt: dunkle Füllung und Häkchen, auch ohne Farbe erkennbar */
+.spieler button.gewaehlt .zeit, .spieler button.gewaehlt .marke { color: var(--auf-wahl); }
+.spieler button.gewaehlt::before { content: "✓"; position: absolute; left: 1px; top: 0; font-size: 12px; font-weight: 700; line-height: 13px; }
 /* Während einer Strafe steht die Restzeit an der Stelle der Spielzeit, damit nichts die Nummer verdeckt */
 .spieler button.strafe .zeit, .spieler button.gesperrt .zeit { display: none; }
 .spieler button.strafe .marke, .spieler button.gesperrt .marke { position: static; font-size: 11px; line-height: 12px; padding: 0; background: none; }
@@ -113,13 +142,13 @@ button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px sol
 .aktionen .vier { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .vier button { position: relative; font-size: 12px; padding: 0 3px; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
 /* gut = helle Füllung mit +, schlecht = roter Rand mit −: nie nur über die Farbe */
-#app .vier button.gut { background: var(--gut); border-color: var(--gut); color: var(--gut-schrift); }
+#app .vier button.gut { background: var(--gut); border-color: var(--gut-rand); color: var(--gut-schrift); }
 #app .vier button.schlecht { border-color: var(--schlecht-rand); color: var(--rot); }
 .vier button.gut::after, .vier button.schlecht::after { position: absolute; top: 0; right: 4px; font-size: 14px; font-weight: 700; }
 .vier button.gut::after { content: "+"; }
 .vier button.schlecht::after { content: "−"; }
-#app .vier button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px solid var(--haupt); }
-.aus { opacity: .3; }
+#app .vier button.gewaehlt { background: var(--wahl); color: var(--auf-wahl); border: 5px solid var(--haupt); }
+.aus { opacity: var(--aus-deck); }
 
 .nummern { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-auto-rows: 56px; gap: 8px; height: 120px; overflow: hidden; align-content: start; }
 .nummern button { border-radius: 999px; border-width: 1px; border-color: var(--rot); color: var(--rot); font-size: 18px; font-weight: 700; }
@@ -135,22 +164,26 @@ button.gewaehlt { background: var(--tafel); color: var(--weiss); border: 5px sol
 .abwehr b { font-size: 15px; line-height: 1.1; }
 .abwehr small { font-size: 11px; font-weight: 600; text-align: center; line-height: 1.1; }
 svg.spielfeld { width: 100%; height: 100%; min-height: 0; }
-.spielfeld .zone { fill: var(--karte); stroke: var(--rand); stroke-width: 2; }
+.spielfeld .zone { fill: var(--zone); stroke: var(--rand); stroke-width: 2; }
 .spielfeld.an .zone { cursor: pointer; }
 .spielfeld.an .zone:active { fill: var(--gelb); }
-.spielfeld .zone.gewaehlt { fill: var(--haupt); }
+.spielfeld .zone.gewaehlt { fill: var(--fuell); stroke: var(--zone-wahl-rand); stroke-width: 5; }
 .spielfeld .linien { fill: none; stroke: var(--text); stroke-width: 3; pointer-events: none; }
 .spielfeld .neun { stroke-dasharray: 9 7; }
 .spielfeld .tor { fill: var(--text); }
 .spielfeld text { font: 700 18px "Sora", system-ui, sans-serif; text-anchor: middle; fill: var(--text); pointer-events: none; }
-.spielfeld text.hell { fill: var(--weiss); }
+.spielfeld text.hell { fill: var(--auf-fuell); }
 
 .aktionen { flex: none; display: flex; flex-direction: column; gap: 6px; }
 
 /* Vier ruhige Bereiche: unsere Spieler, Gegner, Wurfzonen, Aktionen */
 .block, .gegner, .wurf, .aktionen { background: var(--tafel); border-radius: 12px; padding: 6px; }
 .block { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.block, .wurf, .aktionen { box-shadow: inset 0 0 0 1px var(--bereich-rand); }
 .gegner { box-shadow: inset 0 0 0 1px var(--rot); }
+
+/* Hell: gesperrte Knöpfe grau und gestrichelt, damit sie nicht antippbar aussehen */
+:root[data-design="hell"] #app .aus button:disabled, :root[data-design="hell"] #app .abwehr button:disabled { background: var(--zone); color: var(--aus-schrift); border-color: var(--aus-rand); border-style: dashed; }
 
 /* Rückmeldung beim Antippen */
 #app button:active:not(:disabled), button:active:not(:disabled) { background: var(--gelb); border-color: var(--gelb); color: var(--gelb-schrift); }
@@ -162,7 +195,11 @@ svg.spielfeld { width: 100%; height: 100%; min-height: 0; }
   .wurf { flex: none; height: 230px; }
   #kopf { gap: 8px; }
   #stand b { font-size: 48px; }
-  #kopf #uhr { width: 168px; }
+  #kopf #uhr { width: 150px; }
+  /* schmaler Kopf: Zeitstrafen und Warnungen dürfen umbrechen (bis drei Zeilen) */
+  #info { height: 42px; flex-wrap: wrap; align-content: flex-start; column-gap: 10px; row-gap: 0; line-height: 14px; }
+  #stand #info span { white-space: normal; flex: 0 1 auto; min-width: 0; line-height: 14px; }
+  #kopf button.zehn { width: 60px; }
   #kopf button.halb, #kopf button.auszeit { width: 120px; }
   #hinweis .imtor { width: 118px; }
   #hinweis button { font-size: 13px; padding: 0 4px; }
@@ -175,17 +212,17 @@ svg.spielfeld { width: 100%; height: 100%; min-height: 0; }
 .zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .auswahl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .auswahl button { min-height: 56px; font-size: 13px; padding: 0 3px; }
-.zeitbalken { position: relative; height: 22px; min-width: 240px; background: var(--tafel); border: 1px solid var(--linie); border-radius: 4px; overflow: hidden; }
+.zeitbalken { position: relative; height: 22px; min-width: 240px; background: var(--balken-leer); border: 1px solid var(--linie); border-radius: 4px; overflow: hidden; }
 .zeitbalken i { position: absolute; top: 0; bottom: 0; background: var(--haupt); border-left: 1px solid var(--text); }
 .zeitbalken u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); }
 
 #meldung { position: fixed; right: 80px; top: 14px; max-width: 46%; padding: 10px 14px; border-radius: 8px; border: 2px solid var(--rand);
-  background: var(--tafel); color: var(--weiss); font-weight: 700; font-size: 16px; z-index: 6; pointer-events: none; opacity: 0; }
+  background: var(--tafel); color: var(--stark); font-weight: 700; font-size: 16px; z-index: 6; pointer-events: none; opacity: 0; }
 #meldung.sichtbar { opacity: 1; }
 #meldung.warnung { background: var(--gelb); color: var(--gelb-schrift); border: 4px solid var(--tafel); }
 /* Im Spiel erscheint die Meldung über dem Spielfeld, nicht über den Knöpfen */
 body.im-spiel #meldung { top: 210px; right: 12%; max-width: 32%; }
-#dialog { position: fixed; inset: 0; background: rgba(4, 12, 18, .75); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+#dialog { position: fixed; inset: 0; background: var(--schleier); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
 #dialog[hidden] { display: none; }
 .kasten { background: var(--grund); border: 2px solid var(--rand); border-radius: 12px; padding: 16px; width: min(640px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 .kasten h2 { font-size: 21px; font-weight: 600; }
@@ -218,8 +255,8 @@ body.im-spiel #seite { display: none; }
 .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .karte b { font-size: 19px; }
 .karte button { background: var(--grund); }
-.karte button.gruen { background: var(--haupt); }
-.karte button.gewaehlt { background: var(--tafel); }
+.karte button.gruen { background: var(--fuell); }
+.karte button.gewaehlt { background: var(--wahl); }
 .spielerzeile { display: grid; grid-template-columns: 90px minmax(0, 1fr) 130px 64px; gap: 6px; }
 .warnung { font-weight: 700; background: var(--gelb); color: var(--gelb-schrift); border-radius: 8px; padding: 10px; }
 .klein { font-size: 13px; color: var(--text); }
@@ -264,7 +301,7 @@ td:first-child, th:first-child { text-align: left; white-space: nowrap; }
 
 /* Gedruckt wird immer hell */
 @media print {
-  :root { --grund: #fff; --karte: #fff; --tafel: #fff; --text: #000; --neben: #333; --linie: #999; --rand: #666; --rot: #a62b22; color-scheme: light; }
+  :root, :root[data-design] { --grund: #fff; --karte: #fff; --tafel: #fff; --text: #000; --neben: #222; --stark: #000; --linie: #999; --rand: #666; --bereich-rand: #999; --rot: #85190f; --waerme-max: .35; --balken-leer: #eee; color-scheme: light; }
   html, body, #seite { height: auto; overflow: visible; }
   button, #meldung, #dialog { display: none; }
 }

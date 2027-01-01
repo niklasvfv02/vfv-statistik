@@ -99,6 +99,15 @@
   }
 
   /* ---------- Startseite ---------- */
+  function designWahl() {
+    const reihe = el('div', { class: 'reihe designwahl', role: 'group' });
+    const zeichne = () => reihe.replaceChildren(...window.DesignBau.WAHLEN.map(([wert, text]) => {
+      const an = window.Design.wahl() === wert;
+      return knopf((an ? '✓ ' : '') + text, () => { window.Design.setze(wert); zeichne(); }, { class: an ? 'gruen' : '', ariaPressed: String(an) });
+    }));
+    zeichne();
+    return reihe;
+  }
   function start() {
     localStorage.removeItem(L.AKTIV);
     const { spiele, kaputt } = L.liste(localStorage);
@@ -113,6 +122,8 @@
       spiele.length ? spiele.map(karte) : el('p', {}, 'Noch keine Spiele gespeichert.'),
       kaputt.length ? el('p', { class: 'warnung' }, kaputt.length + ' gespeicherte(s) Spiel(e) sind beschädigt und werden nicht angezeigt. Sie wurden nicht gelöscht.') : null,
       knopf('Testspiel mit erfundenen Spielern', () => { const s = window.Demo(); if (speichere(s)) window.Spielansicht.oeffne(s); }),
+      el('h2', {}, 'Design'),
+      designWahl(),
       offline);
     window.Offline.zeigeStatus(offline);
   }
@@ -281,7 +292,7 @@
       const abwehr = Object.entries(w.abwehr).map(([k, n]) => k + ' ' + n).join(', ');
       const d = el('div', { class: 'zone' }, el('b', {}, z), el('span', {}, w.wuerfe ? w.tore + '/' + w.wuerfe + ' · ' + w.quote : '–'), el('small', {}, abwehr));
       d.style.gridArea = z;
-      if (w.tore) d.style.background = 'rgba(31,143,102,' + (0.25 + 0.75 * w.tore / w.wuerfe) + ')';
+      if (w.tore) d.style.background = 'rgba(var(--waerme), calc(var(--waerme-max) * ' + (0.25 + 0.75 * w.tore / w.wuerfe).toFixed(3) + '))';
       return d;
     }));
     return el('div', {}, el('h3', {}, wer === 'vfv' ? 'VfV' : s.gegner || 'Gegner'), feld,
