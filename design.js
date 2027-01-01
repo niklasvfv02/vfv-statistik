@@ -4,7 +4,7 @@
   'use strict';
   const SCHLUESSEL = 'vfv.design';
   const WAHLEN = [['hell', 'Hell'], ['dunkel', 'Dunkel'], ['auto', 'Automatisch']];
-  const LEISTE = { hell: '#e8ebee', dunkel: '#12232e' };
+  const LEISTE = { hell: '#e8ebee', dunkel: '#0c1116' };
   /* Ohne gespeicherte Wahl gilt das helle Design „Anpfiff“. */
   function lese(speicher) {
     try { const w = speicher.getItem(SCHLUESSEL); return WAHLEN.some(x => x[0] === w) ? w : 'hell'; }

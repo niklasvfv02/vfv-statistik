@@ -1,17 +1,17 @@
 /* Zwei Designs. Alle Farben stehen nur in diesen beiden Blöcken; Maße sind in beiden gleich. */
 @font-face { font-family: "Sora"; src: url("sora.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
-/* Dunkel („Flutlicht“, wie im Handball-Planer) */
+/* Dunkel = „Anpfiff“ bei Flutlicht: dieselben Formen wie hell, Nachtschwarz, Grün und Gelb */
 :root {
-  --grund: #12232e; --karte: #1b303d; --tafel: #0b1a24; --text: #e9eff2; --neben: #a5b6c0; --stark: #ffffff;
-  --linie: #2c4452; --rand: #4a6474; --bereich-rand: transparent; --knopf: #223a48; --knopf-rand: transparent; --k-gelb: #f2c230; --wappen: #ffffff; --k-rot: #e0312b;
-  --haupt: #1f8f66; --fuell: #115c40; --auf-fuell: #ffffff; --hell: #21404a; --rein-rand: #dcefe2;
-  --gut: #dcefe2; --gut-rand: #dcefe2; --gut-schrift: #0d4a2f; --schlecht-rand: #dcb1ad; --rot: #ffb3a9;
-  --gelb: #f2c14e; --gelb-rand: #f2c14e; --gelb-schrift: #2b2104;
-  --aus-schrift: #8ea2ae; --aus-rand: #2c4452; --aus-deck: .3; --aus-deck-kopf: .4;
-  --wahl: #0b1a24; --auf-wahl: #ffffff;
-  --zone: #1b303d; --zone-wahl-rand: #ffffff; --schleier: rgba(4, 12, 18, .75);
-  --waerme: 17, 92, 64; --waerme-max: 1; --balken-leer: #0b1a24;
-  --vfv: #00c281; --auf-vfv: #04140d; --vfv-rand: #00c281; --gegner: #74bdf5; --auf-gegner: #04121f; --gegner-rand: #74bdf5;
+  --grund: #0c1116; --karte: #18212a; --tafel: #131b22; --text: #f2f5f7; --neben: #a9b6c1; --stark: #ffffff;
+  --linie: #2b3844; --rand: #647583; --bereich-rand: #2b3844; --knopf: #18212a; --knopf-rand: #4b5a67; --k-gelb: #ffd400; --wappen: #ffffff; --k-rot: #e0443c;
+  --haupt: #00814f; --fuell: #00814f; --auf-fuell: #ffffff; --hell: #10352a; --rein-rand: #f2f5f7;
+  --gut: #10352a; --gut-rand: #2fbf85; --gut-schrift: #d5f5e6; --schlecht-rand: #e0675d; --rot: #ff9c92;
+  --gelb: #ffd400; --gelb-rand: #ffd400; --gelb-schrift: #101820;
+  --aus-schrift: #8e9ba6; --aus-rand: #2b3844; --aus-deck: .35; --aus-deck-kopf: .45;
+  --wahl: #05080b; --auf-wahl: #ffffff;
+  --zone: #18212a; --zone-wahl-rand: #ffffff; --schleier: rgba(0, 0, 0, .72);
+  --waerme: 0, 129, 79; --waerme-max: 1; --balken-leer: #05080b;
+  --vfv: #00814f; --auf-vfv: #ffffff; --vfv-rand: #2fbf85; --gegner: #e6ebef; --auf-gegner: #101820; --gegner-rand: #e6ebef;
   --p-tw: #7a3a00; --p-aussen: #14532d; --p-kreis: #5b1a8a; --p-rueck: #0d3f73; --p-schrift: #ffffff;
   color-scheme: dark;
 }
@@ -532,74 +532,98 @@ body.im-neu #meldung { z-index: 30; }
 /* Beim Torwart rückt die Spielzeit neben die Marke „TW“ */
 .spieler button:has(.tormarke) .zeit { padding-left: 16px; }
 
-/* ---------- Design „Anpfiff“ (hell) ---------- */
+/* ---------- Design „Anpfiff“ (Formen für hell und dunkel) ---------- */
 @font-face { font-family: "Barlow"; src: url("barlow-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Barlow"; src: url("barlow-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "Barlow"; src: url("barlow-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Barlow Condensed"; src: url("barlow-condensed-800-italic.woff2") format("woff2"); font-weight: 800; font-style: italic; font-display: swap; }
 @media screen {
-  [data-design="hell"] { --kursiv: "Barlow Condensed", "Arial Narrow", sans-serif; }
-  [data-design="hell"] body { font-family: "Barlow", system-ui, sans-serif; }
-  [data-design="hell"] #neu button, [data-design="hell"] .blatt button, [data-design="hell"] .kasten button { border-radius: 0; }
-  [data-design="hell"] .n-kopf h1 { font: italic 800 24px/1.1 var(--kursiv); }
-  [data-design="hell"] .blatt h1 { font: italic 800 38px/1.05 var(--kursiv); }
-  [data-design="hell"] .blatt h2, [data-design="hell"] .kasten h2, [data-design="hell"] .n-titel h2 { font: italic 800 26px/1.1 var(--kursiv); }
+  [data-design] { --kursiv: "Barlow Condensed", "Arial Narrow", sans-serif; }
+  [data-design] body { font-family: "Barlow", system-ui, sans-serif; }
+  [data-design] #neu button, [data-design] .blatt button, [data-design] .kasten button { border-radius: 0; }
+  [data-design] .n-kopf h1 { font: italic 800 24px/1.1 var(--kursiv); }
+  [data-design] .blatt h1 { font: italic 800 38px/1.05 var(--kursiv); }
+  [data-design] .blatt h2, [data-design] .kasten h2, [data-design] .n-titel h2 { font: italic 800 26px/1.1 var(--kursiv); }
 
   /* Anzeigetafel: links grün, rechts schwarz, schräg getrennt */
-  [data-design="hell"] .n-tafel { border: 0; border-radius: 0; color: #fff;
+  [data-design] .n-tafel { border: 0; border-radius: 0; color: #fff;
     background: linear-gradient(104deg, #00814f 0 calc(50% - 84px), #fff calc(50% - 83px) calc(50% + 83px), #101820 calc(50% + 84px)); }
   /* Auswärts steht der Gegner links: Grün bleibt immer beim VfV */
-  [data-design="hell"] .n-tafel:has(.n-name.t-gegner:first-child) {
+  [data-design] .n-tafel:has(.n-name.t-gegner:first-child) {
     background: linear-gradient(104deg, #101820 0 calc(50% - 84px), #fff calc(50% - 83px) calc(50% + 83px), #00814f calc(50% + 84px)); }
-  [data-design="hell"] #n-stand { grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr); }
-  [data-design="hell"] #n-stand b { font: italic 800 56px/1 var(--kursiv); color: #101820; text-align: center; }
-  [data-design="hell"] .n-name { font: italic 800 27px/1 var(--kursiv); color: #fff; border: 0; }
-  [data-design="hell"] #n-stand .n-name:first-child { padding-right: 10px; }
-  [data-design="hell"] #n-stand .n-name:last-child { padding-left: 26px; }
-  [data-design="hell"] #n-heim, [data-design="hell"] #n-gast, [data-design="hell"] .n-mitte p b { color: #fff; }
-  [data-design="hell"] .n-tafel .n-punkte i { border-color: #fff; }
-  [data-design="hell"] .n-tafel .n-punkte i.tor { background: #ffd400; border-color: #ffd400; }
-  [data-design="hell"] .n-mitte select { background: rgba(0, 0, 0, .25); color: #fff; border-color: rgba(255, 255, 255, .6); border-radius: 0; }
-  [data-design="hell"] .n-mitte select option { background: #fff; color: #101820; }
-  [data-design="hell"] #neu #n-uhr { width: 140px; height: 70px; background: #fff; border: 2px solid #101820; }
-  [data-design="hell"] #neu #n-uhr.an { background: #ffd400; border-color: #ffd400; }
-  [data-design="hell"] #n-uhr span, [data-design="hell"] #n-uhr.an span { font: italic 800 46px/1 var(--kursiv); color: #101820; }
-  [data-design="hell"] #n-uhr small, [data-design="hell"] #n-uhr.an small { color: #101820; font-weight: 600; white-space: nowrap; }
-  [data-design="hell"] #n-strafen { justify-content: flex-end; color: #fff; }
-  [data-design="hell"] #n-strafen em { color: #ffd400; }
-  [data-design="hell"] #n-strafen span { border-bottom-color: #fff; }
+  [data-design] #n-stand { grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr); }
+  [data-design] #n-stand b { font: italic 800 56px/1 var(--kursiv); color: #101820; text-align: center; }
+  [data-design] .n-name { font: italic 800 27px/1 var(--kursiv); color: #fff; border: 0; }
+  [data-design] #n-stand .n-name:first-child { padding-right: 10px; }
+  [data-design] #n-stand .n-name:last-child { padding-left: 26px; }
+  [data-design] #n-heim, [data-design] #n-gast, [data-design] .n-mitte p b { color: #fff; }
+  [data-design] .n-tafel .n-punkte i { border-color: #fff; }
+  [data-design] .n-tafel .n-punkte i.tor { background: #ffd400; border-color: #ffd400; }
+  [data-design] .n-mitte select { background: rgba(0, 0, 0, .25); color: #fff; border-color: rgba(255, 255, 255, .6); border-radius: 0; }
+  [data-design] .n-mitte select option { background: #fff; color: #101820; }
+  [data-design] #neu #n-uhr { width: 140px; height: 70px; background: #fff; border: 2px solid #101820; }
+  [data-design] #neu #n-uhr.an { background: #ffd400; border-color: #ffd400; }
+  [data-design] #n-uhr span, [data-design] #n-uhr.an span { font: italic 800 46px/1 var(--kursiv); color: #101820; }
+  [data-design] #n-uhr small, [data-design] #n-uhr.an small { color: #101820; font-weight: 600; white-space: nowrap; }
+  [data-design] #n-strafen { justify-content: flex-end; color: #fff; }
+  [data-design] #n-strafen em { color: #ffd400; }
+  [data-design] #n-strafen span { border-bottom-color: #fff; }
 
   /* Spielfeld: schräge Nummernschilder, Torwart gelb */
-  [data-design="hell"] #n-feld { background: #fff; }
-  [data-design="hell"] #n-feld svg { stroke: #9fabb5; }
-  [data-design="hell"] #n-feld svg path:nth-child(2) { fill: #dff2e9; }
-  [data-design="hell"] #n-feld svg .tor { stroke: #101820; stroke-width: 9; }
-  [data-design="hell"] .n-platz b { width: 72px; height: 56px; border-radius: 0; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); font: italic 800 38px/1 var(--kursiv); }
-  [data-design="hell"] .n-platz span { font: italic 800 19px/1 var(--kursiv); }
-  [data-design="hell"] #neu .n-platz.pl-TW b { background: #ffd400; color: #101820; }
-  [data-design="hell"] #neu .n-platz.frei b { clip-path: none; background: #fff; color: #101820; border: 2px dashed #6f7c87; font-size: 20px; }
-  [data-design="hell"] #neu .n-platz.gewaehlt b { background: #101820; color: #ffd400; outline: 0; }
-  [data-design="hell"] #neu .n-platz.gewaehlt span { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; }
+  [data-design] #n-feld { background: #fff; }
+  [data-design] #n-feld svg { stroke: #9fabb5; }
+  [data-design] #n-feld svg path:nth-child(2) { fill: #dff2e9; }
+  [data-design] #n-feld svg .tor { stroke: #101820; stroke-width: 9; }
+  [data-design] .n-platz b { width: 72px; height: 56px; border-radius: 0; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); font: italic 800 38px/1 var(--kursiv); }
+  [data-design] .n-platz span { font: italic 800 19px/1 var(--kursiv); }
+  [data-design] #neu .n-platz.pl-TW b { background: #ffd400; color: #101820; }
+  [data-design] #neu .n-platz.frei b { clip-path: none; background: #fff; color: #101820; border: 2px dashed #6f7c87; font-size: 20px; }
+  [data-design] #neu .n-platz.gewaehlt b { background: #101820; color: #ffd400; outline: 0; }
+  [data-design] #neu .n-platz.gewaehlt span { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; }
 
   /* Listen und Ballbesitz */
-  [data-design="hell"] #neu .n-spieler { background: #fff; }
-  [data-design="hell"] #neu .n-spieler.gewaehlt { background: #101820; }
-  [data-design="hell"] .n-spieler > span, [data-design="hell"] #neu .n-zeile { font-size: 14px; }
-  [data-design="hell"] #neu #n-reiter button { font-weight: 700; }
-  [data-design="hell"] #n-ball span { font: italic 800 23px/1.1 var(--kursiv); }
+  [data-design] #neu .n-spieler { background: #fff; }
+  [data-design] #neu .n-spieler.gewaehlt { background: #101820; }
+  [data-design] .n-spieler > span, [data-design] #neu .n-zeile { font-size: 14px; }
+  [data-design] #neu #n-reiter button { font-weight: 700; }
+  [data-design] #n-ball span { font: italic 800 23px/1.1 var(--kursiv); }
 
   /* Aktionen: Tor gefüllt, Parade grün, Fehler rot, 7m gelb */
-  [data-design="hell"] #neu .n-gross > button { font: italic 800 23px/1.1 var(--kursiv); }
-  [data-design="hell"] #neu .n-gross > button.n-tor { font: italic 800 32px/1 var(--kursiv); }
-  [data-design="hell"] #neu .n-gross > button:nth-child(2) { border: 2px solid #00814f; color: #006b41; }
-  [data-design="hell"] #neu .n-gross > button:nth-child(3), [data-design="hell"] #neu .n-gross > button:nth-child(4) { border: 2px solid #c62b1f; color: #a51f14; }
-  [data-design="hell"] #neu .n-gross > button:nth-child(5) { background: #ffd400; border-color: #ffd400; color: #101820; }
-  [data-design="hell"] #neu .n-klein button { font-size: 15px; font-weight: 600; }
-  [data-design="hell"] #neu .n-speichern { font: italic 800 22px/1.1 var(--kursiv); }
-  [data-design="hell"] #neu button:active:not(:disabled) { background: #ffd400; border-color: #101820; color: #101820; }
-  [data-design="hell"] #neu .n-platz:active:not(:disabled) { background: none; border-color: transparent; }
+  [data-design] #neu .n-gross > button { font: italic 800 23px/1.1 var(--kursiv); }
+  [data-design] #neu .n-gross > button.n-tor { font: italic 800 32px/1 var(--kursiv); }
+  [data-design] #neu .n-gross > button:nth-child(2) { border: 2px solid #00814f; color: #006b41; }
+  [data-design] #neu .n-gross > button:nth-child(3), [data-design] #neu .n-gross > button:nth-child(4) { border: 2px solid #c62b1f; color: #a51f14; }
+  [data-design] #neu .n-gross > button:nth-child(5) { background: #ffd400; border-color: #ffd400; color: #101820; }
+  [data-design] #neu .n-klein button { font-size: 15px; font-weight: 600; }
+  [data-design] #neu .n-speichern { font: italic 800 22px/1.1 var(--kursiv); }
+  [data-design] #neu button:active:not(:disabled) { background: #ffd400; border-color: #101820; color: #101820; }
+  [data-design] #neu .n-platz:active:not(:disabled) { background: none; border-color: transparent; }
   /* Korrektur: „2 Min“ steht auf einem eigenen schwarzen Streifen statt in der weißen Mitte */
-  [data-design="hell"] #n-strafen:not(:empty) { width: max-content; max-width: 100%; margin-left: auto; padding: 0 6px; background: #101820; }
+  [data-design] #n-strafen:not(:empty) { width: max-content; max-width: 100%; margin-left: auto; padding: 0 6px; background: #101820; }
   /* Korrektur: der Unterstrich beim gewählten Spieler berührt die Spielzeit nicht */
-  [data-design="hell"] #neu .n-platz.gewaehlt em { position: relative; top: 5px; }
+  [data-design] #neu .n-platz.gewaehlt em { position: relative; top: 5px; }
+}
+/* „Anpfiff“ dunkel: nur die Farben, die oben für hell fest eingetragen sind */
+@media screen {
+  [data-design="dunkel"] .n-tafel {
+    background: linear-gradient(104deg, #00814f 0 calc(50% - 84px), #222e39 calc(50% - 83px) calc(50% + 83px), #000 calc(50% + 84px)); }
+  [data-design="dunkel"] .n-tafel:has(.n-name.t-gegner:first-child) {
+    background: linear-gradient(104deg, #000 0 calc(50% - 84px), #222e39 calc(50% - 83px) calc(50% + 83px), #00814f calc(50% + 84px)); }
+  [data-design="dunkel"] #n-stand b { color: #fff; }
+  [data-design="dunkel"] #neu #n-uhr { background: #05080b; border-color: #f2f5f7; }
+  [data-design="dunkel"] #n-uhr span, [data-design="dunkel"] #n-uhr small { color: #fff; }
+  [data-design="dunkel"] #neu #n-uhr.an { background: #ffd400; border-color: #ffd400; }
+  [data-design="dunkel"] #n-uhr.an span, [data-design="dunkel"] #n-uhr.an small { color: #101820; }
+  [data-design="dunkel"] #n-feld { background: #131b22; }
+  [data-design="dunkel"] #n-feld svg { stroke: #647583; }
+  [data-design="dunkel"] #n-feld svg path:nth-child(2) { fill: #10352a; }
+  [data-design="dunkel"] #n-feld svg .tor { stroke: #f2f5f7; }
+  [data-design="dunkel"] #neu .n-platz.frei b { background: #131b22; color: #f2f5f7; border-color: #8e9ba6; }
+  [data-design="dunkel"] #neu .n-platz.gewaehlt b { background: #f2f5f7; color: #101820; }
+  [data-design="dunkel"] #neu .n-spieler { background: #18212a; }
+  [data-design="dunkel"] #neu .n-spieler.gewaehlt { background: #f2f5f7; }
+  [data-design="dunkel"] #neu .n-gross > button:nth-child(2) { border-color: #2fbf85; color: #7be0b4; }
+  [data-design="dunkel"] #neu .n-gross > button:nth-child(3), [data-design="dunkel"] #neu .n-gross > button:nth-child(4) { border-color: #e0675d; color: #ff9c92; }
+  [data-design="dunkel"] #neu button:active:not(:disabled) { background: #ffd400; border-color: #ffd400; color: #101820; }
+  [data-design="dunkel"] #neu .n-platz:active:not(:disabled) { background: none; border-color: transparent; }
 }
