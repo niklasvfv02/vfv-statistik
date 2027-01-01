@@ -4,11 +4,11 @@
   'use strict';
   const SCHLUESSEL = 'vfv.design';
   const WAHLEN = [['hell', 'Hell'], ['dunkel', 'Dunkel'], ['auto', 'Automatisch']];
-  const LEISTE = { hell: '#ffffff', dunkel: '#12232e' };
-  /* Ohne gespeicherte Wahl bleibt es beim bisherigen dunklen Design. */
+  const LEISTE = { hell: '#e8ebee', dunkel: '#12232e' };
+  /* Ohne gespeicherte Wahl gilt das helle Design „Anpfiff“. */
   function lese(speicher) {
-    try { const w = speicher.getItem(SCHLUESSEL); return WAHLEN.some(x => x[0] === w) ? w : 'dunkel'; }
-    catch (e) { return 'dunkel'; }
+    try { const w = speicher.getItem(SCHLUESSEL); return WAHLEN.some(x => x[0] === w) ? w : 'hell'; }
+    catch (e) { return 'hell'; }
   }
   const ermittle = (wahl, iPadDunkel) => wahl === 'auto' ? (iPadDunkel ? 'dunkel' : 'hell') : wahl;
 
@@ -34,7 +34,7 @@
   root.DesignBau = { SCHLUESSEL, WAHLEN, lese, ermittle, erzeuge };
   if (root.document) {
     let speicher = null;
-    try { speicher = root.localStorage; } catch (e) { /* ohne Speicher gilt dunkel */ }
+    try { speicher = root.localStorage; } catch (e) { /* ohne Speicher gilt hell */ }
     root.Design = erzeuge(speicher, root.document, root.matchMedia && root.matchMedia('(prefers-color-scheme: dark)'));
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);
