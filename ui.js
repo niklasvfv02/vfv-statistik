@@ -113,7 +113,21 @@
       }
       w.rein = um(w.rein);
     }
-    zeichne();
+    if (wechselVollstaendig()) bestaetigeWechsel(); else zeichne();
+  }
+  /* Ein Wechsel gilt ohne Bestätigen, sobald genauso viele rein wie raus angetippt sind
+     oder alle freien Plätze besetzt sind. Die erste Aufstellung wird bestätigt. */
+  function wechselVollstaendig() {
+    const w = ui.wechsel;
+    if (!Z.aktiv(spiel) || !w.rein.length) return false;
+    if (w.raus.length) return w.rein.length === w.raus.length;
+    return !w.wann && w.rein.length === Z.zustand(spiel, Date.now()).frei;
+  }
+  /* Nur den Torwart umstellen gilt ebenfalls sofort */
+  function waehleTor(id) {
+    const w = ui.wechsel;
+    w.tw = id;
+    if (Z.aktiv(spiel) && !w.raus.length && !w.rein.length) bestaetigeWechsel(); else zeichne();
   }
   function bestaetigeWechsel() {
     const w = ui.wechsel, jetzt = Date.now(), tw = twDanach();
@@ -192,7 +206,9 @@
       else if (w.wann) text = 'Wechsel bei ' + L.zeitText(w.wann.zeit) + ' nachtragen: Wer ging raus?';
       else if (!w.raus.length && !w.rein.length) text = 'Wechsel: erst wer rausgeht, dann wer reinkommt';
       else text = 'Wechsel: ' + wechselText(w);
-      knoepfe.push(knopf('Abbrechen', endeWechsel, { class: 'imtor' }), knopf('✓ Bestätigen', bestaetigeWechsel, { class: 'an wechsel' }));
+      /* „Fertig“ braucht es nur, wenn nicht gleich viele rein wie raus gehen */
+      knoepfe.push(knopf('Abbrechen', endeWechsel, { class: 'imtor' }),
+        knopf(z.aktiv ? '✓ Fertig' : '✓ Bestätigen', bestaetigeWechsel, { class: 'an wechsel', disabled: !w.raus.length && !w.rein.length }));
     } else {
       if (frage) {
         const p = spielerVon(frage.spielerId);
@@ -284,8 +300,8 @@
       const tw = twDanach();
       an = true;
       titel = 'Wer steht im Tor?';
-      zellen = feldDanach().slice(0, 7).map(id => zelle(id, true, tw === id, () => { w.tw = id; zeichne(); }));
-      zellen.push(el('button', { type: 'button', class: 'andere' + (tw ? '' : ' gewaehlt'), click: () => { w.tw = ''; zeichne(); } }, 'leeres Tor'));
+      zellen = feldDanach().slice(0, 7).map(id => zelle(id, true, tw === id, () => waehleTor(id)));
+      zellen.push(el('button', { type: 'button', class: 'andere' + (tw ? '' : ' gewaehlt'), click: () => waehleTor('') }, 'leeres Tor'));
     } else {
       an = !!(a && a.aktion === 'T');
       titel = an ? 'Assist von? · Tor ' + nr(a.spielerId) : 'Assist von? · erscheint nach einem Tor';
@@ -394,15 +410,24 @@
 
   /* ---------- Dialoge ---------- */
   function uhrDialog() {
-    const anzeige = el('div', { class: 'gross' });
-    const neu = () => { anzeige.textContent = L.zeitText(L.sekunde(spiel, Date.now())); };
+    const box = el('div', { class: 'liste' });
+    let w;
+    const neu = () => {
+      w = { halbzeit: spiel.uhr.halbzeit, zeit: L.sekunde(spiel, Date.now()) };
+      box.replaceChildren(...zeitFelder(w));
+    };
     const um = d => knopf((d > 0 ? '+' : '−') + Math.abs(d) + ' s', () => {
       L.stelleUhr(spiel, L.sekunde(spiel, Date.now()) + d, Date.now()); neu(); geaendert();
     });
     neu();
-    dialog('Uhr stellen', anzeige,
+    dialog('Uhr stellen', box,
+      knopf('Eingetippte Zeit übernehmen', () => {
+        const fehler = zeitFehler(w);
+        if (fehler) return melde(fehler, true);
+        L.stelleUhr(spiel, w.zeit, Date.now()); zu(); geaendert();
+      }, { class: 'gruen' }),
       el('div', { class: 'reihe' }, um(-60), um(-10), um(-1), um(1), um(10), um(60)),
-      knopf('Fertig', zu, { class: 'gruen' }));
+      knopf('Schließen', zu));
   }
   function halbzeitDialog() {
     const hz = spiel.uhr.halbzeit;
