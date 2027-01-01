@@ -8,7 +8,7 @@
   let spiel = null;
   /* gewaehlt: Spieler zuerst getippt. wartend: Aktion zuerst getippt. offen: letzte Aktion, der noch Angaben fehlen dürfen.
      wechsel: Wechsel-Modus. frage: Aktion eines Bankspielers. */
-  const ui = { gewaehlt: '', wartend: '', offen: '', wechsel: null, frage: '', bestaetigt: '', bild: '' };
+  const ui = { gewaehlt: '', wartend: '', offen: '', wechsel: null, frage: '', bestaetigt: '', bild: '', vor: {} };
 
   /* Gruppen, Reihenfolge, Bezeichnungen und „gut/schlecht“ wie im Planer */
   const GRUPPEN = [['Angriff', ['T', 'F', 'S', 'V', 'as', 'R', 'pf', 'h7', 'e1', 'h2']], ['Abwehr und Karten', ['st', 'tp', 'bl', 'Z', 'm7', 'v1', 'G', 'K']]];
@@ -41,11 +41,60 @@
   function geaendert() { speichern(); zeichne(); }
 
   /* ---------- Erfassen ---------- */
+  /* Die Reihenfolge ist egal: Was vor Spieler oder Aktion angetippt wird, ist in ui.vor vorgemerkt. */
+  const vorgemerkt = () => Object.values(ui.vor).some(Boolean);
+  const neuesEreignis = () => !!(ui.gewaehlt || ui.wartend || vorgemerkt());
+  /* Fehlt der letzten Aktion genau diese Angabe gehört sie dazu.
+     Ist die Angabe dort schon gesetzt, beginnt mit dem Tipp das nächste Ereignis. */
+  function angabe(werte) {
+    const a = offeneAktion();
+    if (a && !neuesEreignis()) {
+      const f = L.felder(a.aktion);
+      if ('abwehr' in werte) {
+        if (f.zone && (!a.zone || a.zone === werte.zone)) {
+          if (!a.abwehr) return ergaenze(werte);
+        }
+      } else if ('zone' in werte) {
+        if (f.zone && !a.zone) return ergaenze(werte);
+      } else if ('assistId' in werte) {
+        if (f.assist && werte.assistId !== a.spielerId) {
+          if (!a.assistId) return ergaenze(werte);
+        }
+      } else if (f.gegnerNr) {
+        if (!a.gegnerId) return ergaenze(werte);
+      }
+    }
+    /* sonst beginnt damit das nächste Ereignis */
+    const v = ui.vor;
+    if ('abwehr' in werte) {
+      const nochmal = v.zone === werte.zone && v.abwehr === werte.abwehr;
+      v.zone = werte.zone; v.abwehr = nochmal ? '' : werte.abwehr;
+    } else {
+      const k = Object.keys(werte)[0];
+      v[k] = v[k] === werte[k] ? '' : werte[k];
+      if (k === 'zone') v.abwehr = '';
+    }
+    ui.offen = ui.frage = '';
+    zeichne();
+  }
+  function vergiss() { ui.gewaehlt = ui.wartend = ''; ui.vor = {}; }
+  function vorText() {
+    const v = ui.vor;
+    const teile = [ui.gewaehlt ? nr(ui.gewaehlt) : '', ui.wartend ? L.NAMEN[ui.wartend] : '',
+      v.zone ? v.zone + (v.abwehr ? ' gegen ' + v.abwehr : '') : '', v.assistId ? 'Assist ' + nr(v.assistId) : '',
+      v.gegnerId && gegnerVon(v.gegnerId) ? 'Gegner ' + gegnerVon(v.gegnerId).nr : ''].filter(Boolean);
+    const fehlt = ui.gewaehlt ? 'Aktion' : ui.wartend ? 'Spieler' : 'Spieler und Aktion';
+    const nurGegner = v.gegnerId && !ui.gewaehlt && !ui.wartend;
+    return teile.join(' · ') + ': ' + (nurGegner ? 'Gegneraktion' : fehlt) + ' antippen';
+  }
   function erfasse(k, spielerId) {
     const a = L.fuegeHinzu(spiel, k, spielerId, Date.now());
     const f = L.felder(k);
+    /* Vorgemerktes übernehmen; was nicht zur Aktion passt, fällt weg */
+    if (vorgemerkt()) L.ergaenze(spiel, a.id, ui.vor);
     ui.offen = (f.zone || f.assist || f.gegnerNr) ? a.id : '';
-    ui.gewaehlt = ui.wartend = ui.frage = '';
+    vergiss();
+    ui.frage = '';
     ui.bestaetigt = '✓ ' + beschreibe(a);
     if (spielerId && Z.aktiv(spiel)) {
       const davor = Z.vor(spiel, a);
@@ -72,16 +121,15 @@
     if (a) ui.bestaetigt = '✓ ' + beschreibe(a);
     geaendert();
   }
-  function tippeGegnerNr(id) {
-    const a = offeneAktion();
-    if (!a || !L.felder(a.aktion).gegnerNr) return melde('Erst Gegentor, 7m oder Strafe erfassen, dann die Nummer.');
-    ergaenze({ gegnerId: id });
-  }
+  const tippeGegnerNr = id => angabe({ gegnerId: id });
   function rueckgaengig() {
+    /* Erst nur das Vorgemerkte verwerfen, damit nicht die letzte Aktion verschwindet */
+    if (!ui.wechsel && neuesEreignis()) { vergiss(); return zeichne(); }
     const r = L.rueckgaengig(spiel);
     if (!r) return;
     ui.wechsel = null;
-    ui.offen = ui.gewaehlt = ui.wartend = ui.frage = '';
+    vergiss();
+    ui.offen = ui.frage = '';
     ui.bestaetigt = '↶ Rückgängig: ' + (r.aktion ? beschreibe(r.aktion) : 'Wechsel');
     geaendert();
   }
@@ -91,7 +139,8 @@
   function beginneWechsel(wann, basis, rein) {
     const z = Z.zustand(spiel, Date.now());
     ui.wechsel = { raus: [], rein: rein ? [...rein] : [], tw: null, wann: wann || null, basis: basis || { feld: z.feld, tw: z.tw } };
-    ui.gewaehlt = ui.wartend = ui.offen = ui.frage = '';
+    vergiss();
+    ui.offen = ui.frage = '';
     zeichne();
   }
   function endeWechsel() { ui.wechsel = null; zeichne(); }
@@ -218,8 +267,11 @@
           const davor = Z.vor(spiel, frage);
           beginneWechsel({ halbzeit: frage.halbzeit, zeit: frage.zeit, folge: frage.folge - 0.5 }, { feld: [...davor.feld.keys()], tw: davor.tw }, [frage.spielerId]);
         }, { class: 'an wechsel' }));
-      } else if (ui.gewaehlt) { art = 'offen'; text = nr(ui.gewaehlt) + ': Aktion antippen'; }
-      else if (ui.wartend) { art = 'offen'; text = L.NAMEN[ui.wartend] + ': Spieler antippen'; }
+      } else if (neuesEreignis()) {
+        art = 'offen';
+        text = vorText();
+        knoepfe.push(knopf('Verwerfen', () => { vergiss(); zeichne(); }));
+      }
       else if (a) {
         const f = L.felder(a.aktion), fehlt = [];
         if (f.zone && !a.zone) fehlt.push('Zone');
@@ -303,15 +355,17 @@
       zellen = feldDanach().slice(0, 7).map(id => zelle(id, true, tw === id, () => waehleTor(id)));
       zellen.push(el('button', { type: 'button', class: 'andere' + (tw ? '' : ' gewaehlt'), click: () => waehleTor('') }, 'leeres Tor'));
     } else {
-      an = !!(a && a.aktion === 'T');
-      titel = an ? 'Assist von? · Tor ' + nr(a.spielerId) : 'Assist von? · erscheint nach einem Tor';
+      const tor = a && a.aktion === 'T' ? a : null;
+      an = !!tor;
+      const schuetze = tor ? tor.spielerId : ui.gewaehlt, gewaehlt = tor ? tor.assistId : ui.vor.assistId;
+      titel = an ? 'Assist von? · Tor ' + nr(tor.spielerId) : 'Assist von? · vor oder nach dem Tor';
       const ids = z.aktiv ? reihenfolge.feld.slice(0, 7) : nachNr(spiel.spieler).map(p => p.id);
-      zellen = ids.map(id => id ? zelle(id, an && id !== a.spielerId, an && a.assistId === id, () => ergaenze({ assistId: a.assistId === id ? '' : id }))
+      zellen = ids.map(id => id ? zelle(id, id !== schuetze, gewaehlt === id, () => angabe({ assistId: id }))
         : el('button', { type: 'button', disabled: true }, ''));
       if (z.aktiv) {
-        const anderer = an && a.assistId && !ids.includes(a.assistId);
-        zellen.push(el('button', { type: 'button', class: 'andere' + (anderer ? ' gewaehlt' : ''), disabled: !an, click: andereAssistDialog },
-          anderer ? nr(a.assistId) : 'andere …'));
+        const anderer = !!gewaehlt && !ids.includes(gewaehlt);
+        zellen.push(el('button', { type: 'button', class: 'andere' + (anderer ? ' gewaehlt' : ''), click: andereAssistDialog },
+          anderer ? nr(gewaehlt) : 'andere …'));
       }
     }
     return el('div', { class: 'assist' + (an ? ' an' : '') }, el('h3', {}, titel), el('div', { class: 'reihe8' }, zellen));
@@ -332,11 +386,12 @@
       bank.style.flexGrow = Math.max(1, Math.ceil(p.bank.length / spalten));
     }
 
-    const offenNr = !!(a && L.felder(a.aktion).gegnerNr);
+    const offenNr = !!(a && L.felder(a.aktion).gegnerNr && !a.gegnerId);
+    const markiert = a ? a.gegnerId : ui.vor.gegnerId;
     const kader = nachNr(spiel.gegnerkader);
     const passt = kader.length <= 17;
-    const nummern = el('div', { class: 'nummern' + (offenNr ? ' offen' : '') },
-      (passt ? kader : kader.slice(0, 16)).map(g => knopf(String(g.nr), () => tippeGegnerNr(g.id), { class: a && a.gegnerId === g.id ? 'gewaehlt' : '', disabled: !!ui.wechsel })),
+    const nummern = el('div', { class: 'nummern' + (offenNr || markiert ? ' offen' : '') },
+      (passt ? kader : kader.slice(0, 16)).map(g => knopf(String(g.nr), () => tippeGegnerNr(g.id), { class: markiert === g.id ? 'gewaehlt' : '', disabled: !!ui.wechsel })),
       passt ? null : knopf('…', alleNummernDialog, { disabled: !!ui.wechsel }),
       knopf('+', neueNummerDialog, { class: 'plus', title: 'Gegnernummer hinzufügen', disabled: !!ui.wechsel }));
 
@@ -351,27 +406,27 @@
   function spielfeld(a) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = (tag, attr, text) => { const e = document.createElementNS(ns, tag); Object.entries(attr).forEach(([k, v]) => e.setAttribute(k, v)); if (text) e.textContent = text; return e; };
-    const an = !!(a && L.felder(a.aktion).zone) && !ui.wechsel;
+    const an = !ui.wechsel, zone = a ? a.zone : ui.vor.zone;
     const bild = svg('svg', { viewBox: '0 0 360 300', class: 'spielfeld' + (an ? ' an' : ''), role: 'group', 'aria-label': 'Wurfzonen' });
     FELD.forEach(([c, pfad]) => {
-      const p = svg('path', { d: pfad, class: 'zone' + (a && a.zone === c ? ' gewaehlt' : ''), 'data-zone': c, role: 'button', 'aria-label': 'Zone ' + c, 'aria-disabled': String(!an) });
-      p.addEventListener('click', () => { if (an) ergaenze({ zone: c }); });
+      const p = svg('path', { d: pfad, class: 'zone' + (an && zone === c ? ' gewaehlt' : ''), 'data-zone': c, role: 'button', 'aria-label': 'Zone ' + c, 'aria-disabled': String(!an) });
+      p.addEventListener('click', () => { if (an) angabe({ zone: c }); });
       bild.append(p);
     });
     const linien = svg('g', { class: 'linien' });
     linien.append(svg('path', { d: 'M45 16A108 108 0 0 0 153 124H207A108 108 0 0 0 315 16Z' }), svg('path', { class: 'neun', d: 'M0 69.2A162 162 0 0 0 153 178H207A162 162 0 0 0 360 69.2' }),
       svg('path', { d: 'M171 142H189' }), svg('rect', { class: 'tor', x: 153, y: 2, width: 54, height: 14 }));
     bild.append(linien);
-    FELD.forEach(([c, , x, y]) => bild.append(svg('text', { x, y: y + 6, class: a && a.zone === c ? 'hell' : '' }, c === 'GS' ? 'Gegenstoß' : c)));
+    FELD.forEach(([c, , x, y]) => bild.append(svg('text', { x, y: y + 6, class: an && zone === c ? 'hell' : '' }, c === 'GS' ? 'Gegenstoß' : c)));
     return bild;
   }
 
   function zeichneRechts() {
     const a = offeneAktion();
     const spalte = seite => {
-      const an = !!(a && a.zone === seite) && !ui.wechsel;
+      const stand = a || ui.vor;
       return el('div', { class: 'abwehr' }, el('p', {}, seite + ' gegen'), L.ABWEHR[seite].map(k =>
-        el('button', { type: 'button', disabled: !an, class: an && a.abwehr === k ? 'gewaehlt' : '', click: () => ergaenze({ abwehr: a.abwehr === k ? '' : k }) },
+        el('button', { type: 'button', disabled: !!ui.wechsel, class: stand.zone === seite && stand.abwehr === k ? 'gewaehlt' : '', click: () => angabe({ zone: seite, abwehr: k }) },
           el('b', {}, k), el('small', {}, ABWEHRNAME[k]))));
     };
     $('rechts').replaceChildren(
@@ -433,7 +488,7 @@
     const hz = spiel.uhr.halbzeit;
     const weiter = mitWechsel => () => {
       if (hz === 1) L.beendeHalbzeit(spiel, Date.now()); else L.zurueckZurErsten(spiel, Date.now());
-      zu(); ui.wechsel = null; ui.offen = ui.gewaehlt = ui.wartend = ui.frage = '';
+      zu(); vergiss(); ui.wechsel = null; ui.offen = ui.frage = '';
       ui.bestaetigt = hz === 1 ? '2. Halbzeit: Aufstellung prüfen, dann „Start“' : '';
       geaendert();
       if (mitWechsel) beginneWechsel();
@@ -469,10 +524,11 @@
       el('div', { class: 'reihe' }, knopf('Niemand', () => { spiel.torwartId = ''; zu(); geaendert(); }), abbrechen()));
   }
   function andereAssistDialog() {
-    const a = offeneAktion();
-    dialog('Assist von?', el('div', { class: 'ziffern' }, nachNr(spiel.spieler).filter(p => p.id !== a.spielerId).map(p =>
-      knopf(nr(p.id) + ' ' + kurz(p), () => { zu(); ergaenze({ assistId: p.id }); }, { class: p.id === a.assistId ? 'gruen' : '' }))),
-      el('div', { class: 'reihe' }, knopf('Ohne Assist', () => { zu(); ergaenze({ assistId: '' }); }), abbrechen()));
+    const a = offeneAktion(), tor = a && a.aktion === 'T' ? a : null;
+    const schuetze = tor ? tor.spielerId : ui.gewaehlt, jetzt = tor ? tor.assistId : ui.vor.assistId;
+    dialog('Assist von?', el('div', { class: 'ziffern' }, nachNr(spiel.spieler).filter(p => p.id !== schuetze).map(p =>
+      knopf(nr(p.id) + ' ' + kurz(p), () => { zu(); angabe({ assistId: p.id }); }, { class: p.id === jetzt ? 'gruen' : '' }))),
+      el('div', { class: 'reihe' }, knopf('Ohne Assist', () => { zu(); if (tor) ergaenze({ assistId: '' }); else { ui.vor.assistId = ''; zeichne(); } }), abbrechen()));
   }
   function alleNummernDialog() {
     dialog('Gegnernummern', el('div', { class: 'ziffern' },
@@ -492,8 +548,8 @@
           const g = { id: L.neueId(), nr: n, name: '', pos: '' };
           spiel.gegnerkader.push(g);
           zu();
-          const a = offeneAktion();
-          if (a && L.felder(a.aktion).gegnerNr) ergaenze({ gegnerId: g.id }); else geaendert();
+          speichern();
+          angabe({ gegnerId: g.id });
         }, { class: 'gruen' })),
       abbrechen());
   }
@@ -640,7 +696,7 @@
 
   function oeffne(neuesSpiel) {
     spiel = L.vervollstaendige(neuesSpiel);
-    Object.assign(ui, { gewaehlt: '', wartend: '', offen: '', wechsel: null, frage: '', bestaetigt: '' });
+    Object.assign(ui, { gewaehlt: '', wartend: '', offen: '', wechsel: null, frage: '', bestaetigt: '', vor: {} });
     document.body.classList.add('im-spiel');
     try { localStorage.setItem(L.AKTIV, spiel.id); } catch (e) { /* Speichern meldet den Fehler */ }
     Z.gleicheAb(spiel, Date.now());
