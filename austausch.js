@@ -14,6 +14,9 @@
         torwartId: a.torwartId, zone: a.zone, abwehr: a.abwehr, gegnerId: a.gegnerId
       }))
     };
+    /* freiwilliges Feld, nur wenn eine Aufstellung erfasst wurde */
+    const zeiten = s.aufstellung ? root.Spielzeit.spielzeiten(s, Date.now()) : [];
+    if (zeiten.length) d.spielzeiten = zeiten;
     if (!s.spielId) d.spieler = s.spieler.map(p => ({ id: p.id, nr: p.nr, name: p.name, pos: p.pos }));
     return d;
   }
@@ -108,10 +111,19 @@
     if (!istObjekt(u) || (u.halbzeit !== 1 && u.halbzeit !== 2) || !(typeof u.ms === 'number' && u.ms >= 0) || u.laeuftSeit !== null) fehler.push('Uhr ungültig.');
     if (!Array.isArray(s.aktionen)) fehler.push('Aktionen fehlen.');
     else s.aktionen.forEach((a, i) => pruefeAktion(a, 'Aktion ' + (i + 1) + ': ', fehler));
+    const istIds = x => Array.isArray(x) && x.every(istText);
+    const istPunkt = w => istObjekt(w) && (w.halbzeit === 1 || w.halbzeit === 2) && istZahl(w.zeit, 0, 100000) && typeof w.folge === 'number';
+    const istStart = a => a === null || a === undefined || (istPunkt(a) && istIds(a.feld) && istText(a.tw));
+    const istWechsel = l => l === undefined || (Array.isArray(l) && l.every(w => istPunkt(w) && istText(w.id) && istIds(w.raus) && istIds(w.rein)));
+    if (!istStart(s.aufstellung)) fehler.push('Aufstellung ungültig.');
+    if (!istWechsel(s.wechsel)) fehler.push('Wechsel ungültig.');
+    if (s.ende1 !== undefined && s.ende1 !== null && !istZahl(s.ende1, 0, 3600)) fehler.push('Ende der 1. Halbzeit ungültig.');
+    if (s.folge !== undefined && !(typeof s.folge === 'number' && s.folge >= 0)) fehler.push('Reihenfolge ungültig.');
     if (!Array.isArray(s.verlauf)) fehler.push('Rückgängig-Verlauf fehlt.');
     else s.verlauf.forEach((v, i) => {
       const wo = 'Verlauf ' + (i + 1) + ': ';
-      if (istObjekt(v) && v.typ === 'neu' && istText(v.id)) return;
+      if (istObjekt(v) && (v.typ === 'neu' || v.typ === 'wechselNeu') && istText(v.id)) return;
+      if (istObjekt(v) && v.typ === 'aufstellung' && istObjekt(v.vorher) && istStart(v.vorher.aufstellung) && istWechsel(v.vorher.wechsel) && istText(v.vorher.torwartId)) return;
       if (istObjekt(v) && v.typ === 'geaendert') return pruefeAktion(v.vorher, wo, fehler);
       if (istObjekt(v) && v.typ === 'geloescht' && istZahl(v.index, 0, 100000)) return pruefeAktion(v.vorher, wo, fehler);
       fehler.push(wo + 'ungültig.');
@@ -131,7 +143,7 @@
     }
     if (d.format === 'vfv-sicherung') {
       const fehler = pruefeSicherung(d);
-      return fehler.length ? { fehler } : { art: 'sicherung', spiel: d.spiel };
+      return fehler.length ? { fehler } : { art: 'sicherung', spiel: L.vervollstaendige(d.spiel) };
     }
     if (d.format === 'vfv-statistik') return { fehler: ['Das ist eine Statistik-Datei für den Planer. Zum Wiederherstellen brauchst du eine Datei, die mit „Sicherung_“ beginnt.'] };
     return { fehler: ['Die Datei gehört nicht zu dieser App.'] };

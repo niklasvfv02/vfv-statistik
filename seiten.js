@@ -1,7 +1,7 @@
 /* Startseite, Einrichtung, Auswertung und Dateien. */
 (function () {
   'use strict';
-  const L = window.Logik, X = window.Austausch, W = window.Auswertung;
+  const L = window.Logik, X = window.Austausch, W = window.Auswertung, Z = window.Spielzeit;
   const { $, el, knopf, melde, dialog, zu, abbrechen } = window.Helfer;
 
   const datumText = d => d ? d.split('-').reverse().join('.') : 'ohne Datum';
@@ -158,11 +158,13 @@
       return beschriftung ? el('label', {}, beschriftung, a) : a;
     }
     const torwartBox = el('div', {});
+    const beides = () => { zeichneTorwart(); zeichneAufstellung(); };
     function zeichneTorwart() {
       const liste = e.spieler.filter(p => p.nr !== '' || p.name);
       if (!liste.some(p => p.id === e.torwartId)) e.torwartId = (liste.find(p => p.pos === 'TW') || {}).id || '';
       torwartBox.replaceChildren(auswahl('Torwart', e.torwartId,
-        [['', 'bitte wählen']].concat(liste.map(p => [p.id, '#' + p.nr + ' ' + p.name])), v => { e.torwartId = v; }));
+        [['', 'bitte wählen']].concat(liste.map(p => [p.id, '#' + p.nr + ' ' + p.name])), v => { e.torwartId = v; zeichneAufstellung(); },
+        { disabled: gestartet && !!e.aufstellung }));
     }
     const spielerBox = el('div', { class: 'liste' });
     function zeichneSpieler() {
@@ -170,10 +172,10 @@
         const positionen = ['', 'TW', 'LA', 'RL', 'RM', 'RR', 'RA', 'KM'];
         if (!positionen.includes(p.pos)) positionen.push(p.pos);
         return el('div', { class: 'spielerzeile' },
-          feld('', p, 'nr', { type: 'number', inputMode: 'numeric', placeholder: 'Nr.', min: 0, max: 999 }, zeichneTorwart),
-          feld('', p, 'name', { placeholder: 'Name', autocomplete: 'off' }, zeichneTorwart),
-          auswahl('', p.pos, positionen.map(x => [x, x || 'Position']), v => { p.pos = v; zeichneTorwart(); }),
-          knopf('✕', () => { e.spieler = e.spieler.filter(x => x !== p); zeichneSpieler(); zeichneTorwart(); },
+          feld('', p, 'nr', { type: 'number', inputMode: 'numeric', placeholder: 'Nr.', min: 0, max: 999 }, beides),
+          feld('', p, 'name', { placeholder: 'Name', autocomplete: 'off' }, beides),
+          auswahl('', p.pos, positionen.map(x => [x, x || 'Position']), v => { p.pos = v; beides(); }),
+          knopf('✕', () => { e.spieler = e.spieler.filter(x => x !== p); zeichneSpieler(); beides(); },
             { disabled: benutzt.has(p.id), title: 'Spieler entfernen' }));
       }), knopf('+ Spieler hinzufügen', () => {
         e.spieler.push({ id: L.neueId(), nr: '', name: '', pos: '' });
@@ -181,8 +183,26 @@
         if (e.spielId) dialog('Neuer Spieler', el('p', { class: 'warnung' }, UNBEKANNT), abbrechen('Verstanden'));
       }));
     }
+    /* Startaufstellung: Torwart (oben gewählt) und sechs Feldspieler. Nach dem Anpfiff wird in der Spielansicht gewechselt. */
+    const jetztDrin = e.aufstellung ? Z.zustand(e, Date.now()) : null;
+    let start6 = jetztDrin ? jetztDrin.feld.filter(id => id !== jetztDrin.tw) : [];
+    const aufstellungBox = el('div', { class: 'liste' });
+    function zeichneAufstellung() {
+      if (gestartet) return aufstellungBox.replaceChildren(el('p', {}, 'Das Spiel läuft schon: Aufstellung und Wechsel änderst du in der Spielansicht (Knopf „Wechsel“ bzw. „Aufstellung“).'));
+      const liste = nachNr(e.spieler.filter(p => (p.nr !== '' || p.name) && p.id !== e.torwartId));
+      start6 = start6.filter(id => liste.some(p => p.id === id));
+      aufstellungBox.replaceChildren(
+        el('p', {}, start6.length + ' von 6 Feldspielern gewählt. Der Torwart wird oben ausgewählt. Ohne Aufstellung kannst du trotzdem tracken, dann wird keine Spielzeit gezählt.'),
+        el('div', { class: 'auswahl' }, liste.map(p => knopf('#' + p.nr + ' ' + p.name.split(' ')[0], () => {
+          if (start6.includes(p.id)) start6 = start6.filter(x => x !== p.id);
+          else if (start6.length < 6) start6.push(p.id);
+          else return melde('Es sind schon 6 Feldspieler gewählt.', true);
+          zeichneAufstellung();
+        }, { class: start6.includes(p.id) ? 'gewaehlt' : '' }))));
+    }
     zeichneSpieler();
     zeichneTorwart();
+    zeichneAufstellung();
 
     const halbzeit = { min: e.halbzeitSekunden / 60 };
     const nummernFeld = el('input', { value: nummern, placeholder: 'z. B. 2, 4, 7, 10', inputMode: 'text', autocomplete: 'off' });
@@ -211,6 +231,17 @@
       const fehler = pruefe();
       if (fehler) return melde(fehler, true);
       if (!e.torwartId && !gestartet) melde('Hinweis: Es ist kein Torwart gewählt.', true);
+      if (!gestartet) {
+        /* Vor dem Anpfiff wird die Aufstellung neu gesetzt; frühere Wechsel gehen darin auf. */
+        e.aufstellung = null;
+        e.wechsel = [];
+        e.plaetze = null;
+        e.verlauf = e.verlauf.filter(v => v.typ !== 'aufstellung' && v.typ !== 'wechselNeu');
+        if (start6.length) {
+          Z.setzeAufstellung(e, (e.torwartId ? [e.torwartId] : []).concat(start6), e.torwartId, Date.now(), { halbzeit: 1, zeit: 0 });
+          if (start6.length < 6 || !e.torwartId) melde('Hinweis: Die Aufstellung ist nicht vollständig.', true);
+        }
+      }
       if (!speichere(e)) return;
       const nrn = e.gegnerkader.map(g => g.nr);
       if (nrn.length !== new Set(nrn).size) melde('Achtung: Eine Gegnernummer gibt es zweimal, beide haben schon Aktionen.', true);
@@ -228,6 +259,8 @@
       el('label', {}, 'Gegnernummern', nummernFeld),
       feld('Notiz', e, 'notiz', { autocomplete: 'off' }),
       torwartBox,
+      el('h2', {}, 'Startaufstellung'),
+      aufstellungBox,
       el('h2', {}, 'Unsere Spieler'),
       spielerBox,
       el('div', { class: 'reihe unten' },
@@ -272,6 +305,43 @@
     return bild;
   }
 
+  function spielzeitTeil(s, sortierung) {
+    if (!Z.aktiv(s)) return el('p', { class: 'warnung' }, 'Keine Aufstellung erfasst: Für dieses Spiel gibt es keine Spielzeiten.');
+    const jetzt = Date.now(), bis = Math.max(1, Z.jetztG(s, jetzt));
+    const werte = Z.werte(s, jetzt).sort((a, b) => (sortierung === 'zeit' ? b.gesamt - a.gesamt : 0) || a.spieler.nr - b.spieler.nr);
+    const sw = W.spielerwerte(s);
+    const zeit = sek => L.zeitText(Math.floor(sek));
+    const je50 = (n, sek) => sek >= 600 ? (n * 3000 / sek).toFixed(1).replace('.', ',') : '–';
+    const stand = ([a, b]) => a + ':' + b + ' (' + (a - b > 0 ? '+' : a - b < 0 ? '−' : '±') + Math.abs(a - b) + ')';
+    const balken = w => {
+      const d = el('div', { class: 'zeitbalken' }, w.segmente.map(e => {
+        const i = el('i', { title: zeit(e.gVon) + '–' + zeit(e.gBis) });
+        i.style.left = 100 * e.gVon / bis + '%'; i.style.width = 100 * (e.gBis - e.gVon) / bis + '%';
+        return i;
+      }));
+      if (s.uhr.halbzeit === 2) { const u = el('u', {}); u.style.left = 100 * L.gespielt(s, 2, s.halbzeitSekunden) / bis + '%'; d.append(u); }
+      return d;
+    };
+    return el('div', { class: 'liste' },
+      el('div', { class: 'reihe' },
+        knopf('Nach Nummer', () => spielzeiten(s, 'nr'), { class: sortierung !== 'zeit' ? 'gruen' : '' }),
+        knopf('Nach Spielzeit', () => spielzeiten(s, 'zeit'), { class: sortierung === 'zeit' ? 'gruen' : '' })),
+      tabelle(['Spieler', 'Gesamt', '1. HZ', '2. HZ', 'Anteil', 'Einsätze', 'Längster', 'Stand auf dem Feld', 'Tore/50', 'Assists/50'],
+        werte.map(w => {
+          const x = sw.find(v => v.spieler.id === w.spieler.id);
+          return ['#' + w.spieler.nr + ' ' + w.spieler.name, zeit(w.gesamt), zeit(w.halbzeit1), zeit(w.halbzeit2), w.anteil + ' %', w.einsaetze,
+            zeit(w.laengster), w.gesamt ? stand(w.bilanz) : '–', je50(x.tore, w.gesamt), je50(x.assists, w.gesamt)];
+        })),
+      el('p', { class: 'klein' }, 'Tore und Assists pro 50 Minuten erst ab 10 Minuten Spielzeit. Ein Einsatz über die Halbzeit zählt zweimal.'),
+      el('h3', {}, 'Wann auf dem Feld (grün), wann auf der Bank (grau)'),
+      werte.map(w => el('div', { class: 'balkenzeile' }, el('span', {}, '#' + w.spieler.nr + ' ' + w.spieler.name.split(' ')[0]), balken(w))));
+  }
+  /* Eigene Ansicht nur für die Spielzeiten */
+  function spielzeiten(s, sortierung) {
+    const zurueck = () => knopf('← Zurück zum Spiel', () => window.Spielansicht.oeffne(s), { class: 'gruen' });
+    zeige(zurueck(), el('h1', {}, 'Spielzeiten'), el('p', {}, titel(s) + ' · Stand der Uhr ' + L.zeitText(L.sekunde(s, Date.now()))), spielzeitTeil(s, sortierung), zurueck());
+  }
+
   function auswertung(s, ausSpiel) {
     const name = id => { const p = s.spieler.find(x => x.id === id); return p ? '#' + p.nr + ' ' + p.name : 'ohne Torwart'; };
     const werte = W.spielerwerte(s);
@@ -293,6 +363,7 @@
         werte.map(w => ['#' + w.spieler.nr + ' ' + w.spieler.name, w.tore, w.fehl, w.quote, w.siebenWuerfe ? w.siebenTore + '/' + w.siebenWuerfe : '–', w.assists, w.tf, w.pf, w.zweiMin, w.gelb, w.rot])
           .concat([['Summe', summe('tore'), summe('fehl'), W.quote(summe('tore'), summe('tore') + summe('fehl')), summe('siebenWuerfe') ? summe('siebenTore') + '/' + summe('siebenWuerfe') : '–', summe('assists'), summe('tf'), summe('pf'), summe('zweiMin'), summe('gelb'), summe('rot')]])),
       el('p', { class: 'klein' }, 'Tore und Fehlwürfe enthalten die 7m.'),
+      Z.aktiv(s) ? [el('h2', {}, 'Spielzeiten'), knopf('Spielzeiten mit Zeitleiste ansehen', () => spielzeiten(s, 'nr'))] : null,
       el('h2', {}, 'Weitere Aktionen'),
       tabelle(['Spieler', '7m rausgeholt', '1:1 gewonnen', '2 Min rausgeholt', 'Ball abgefangen', 'TF provoziert', 'Ball geblockt', '7m verursacht', '1:1 verloren'],
         werte.map(w => ['#' + w.spieler.nr + ' ' + w.spieler.name, w.h7, w.e1, w.h2, w.st, w.tp, w.bl, w.m7, w.v1])),
@@ -319,5 +390,5 @@
       zurueck());
   }
 
-  window.Seiten = { start, einrichten, auswertung, exportiere, sichere };
+  window.Seiten = { start, einrichten, auswertung, spielzeiten, exportiere, sichere };
 })();

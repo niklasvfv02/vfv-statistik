@@ -36,9 +36,24 @@
       exportiert: '', geaendertAm: 0, planerIds: [],
       halbzeitSekunden: 1500, spieler: [], gegnerkader: [],
       torwartId: tw ? tw.id : '', aktionen: [], verlauf: [],
-      uhr: { halbzeit: 1, ms: 0, laeuftSeit: null }
+      uhr: { halbzeit: 1, ms: 0, laeuftSeit: null },
+      aufstellung: null, wechsel: [], ende1: null, folge: 0
     }, daten);
   }
+  /* Ältere gespeicherte Spiele bekommen die neuen Felder. */
+  function vervollstaendige(s) {
+    if (!s.aufstellung) s.aufstellung = null;
+    if (!Array.isArray(s.wechsel)) s.wechsel = [];
+    if (s.ende1 === undefined) s.ende1 = null;
+    if (!s.folge) s.folge = 0;
+    return s;
+  }
+  /* Tatsächlich gespielte Sekunden: wurde die 1. Halbzeit früher beendet, zählt die Lücke nicht. */
+  /* null = nicht früher beendet; 0 ist eine echte Zeit */
+  const ende1 = s => s.ende1 === null || s.ende1 === undefined ? s.halbzeitSekunden : s.ende1;
+  const gespielt = (s, halbzeit, zeit) => halbzeit === 1 ? Math.min(zeit, ende1(s)) : ende1(s) + Math.max(0, zeit - s.halbzeitSekunden);
+  const zeitApi = () => root.Spielzeit;
+  const gleicheAb = (s, jetzt) => { if (zeitApi()) zeitApi().gleicheAb(s, jetzt === undefined ? Date.now() : jetzt); };
 
   /* ---------- Uhr ---------- */
   const halbStart = s => (s.uhr.halbzeit - 1) * s.halbzeitSekunden * 1000;
@@ -53,6 +68,14 @@
     if (laeuft(s, jetzt) || uhrMs(s, jetzt) >= halbEnde(s)) return;
     s.uhr.ms = uhrMs(s, jetzt);
     s.uhr.laeuftSeit = jetzt;
+    rueckeNach(s);
+  }
+  /* Läuft die Uhr von einer früheren Zeit weiter, rücken spätere Wechsel und Strafen auf diese Zeit:
+     nichts wird negativ, und keine Strafe verschwindet. Bei angehaltener Uhr bleibt alles, wie es ist. */
+  function rueckeNach(s) {
+    const sek = Math.floor(s.uhr.ms / 1000);
+    const strafen = s.aktionen.filter(a => ['Z', 'K', 'z', 'rk'].includes(a.aktion));
+    [s.aufstellung, ...(s.wechsel || []), ...strafen].forEach(w => { if (w && w.halbzeit === s.uhr.halbzeit && w.zeit > sek) w.zeit = sek; });
   }
   function pause(s, jetzt) {
     s.uhr.ms = uhrMs(s, jetzt);
@@ -63,9 +86,25 @@
     const lief = laeuft(s, jetzt);
     s.uhr.ms = ms;
     s.uhr.laeuftSeit = lief && ms < halbEnde(s) ? jetzt : null;
+    if (s.uhr.laeuftSeit !== null) rueckeNach(s);
   }
   function setzeHalbzeit(s, halbzeit) {
     s.uhr = { halbzeit, ms: (halbzeit - 1) * s.halbzeitSekunden * 1000, laeuftSeit: null };
+  }
+  /* Halbzeit wirklich beenden (auch früher als geplant) bzw. zum Korrigieren zurück. */
+  function beendeHalbzeit(s, jetzt) {
+    if (s.uhr.halbzeit !== 1) return;
+    const sek = sekunde(s, jetzt);
+    s.ende1 = sek < s.halbzeitSekunden ? sek : null;
+    setzeHalbzeit(s, 2);
+    gleicheAb(s, jetzt);
+  }
+  function zurueckZurErsten(s, jetzt) {
+    const sek = ende1(s);
+    setzeHalbzeit(s, 1);
+    s.ende1 = null;
+    stelleUhr(s, sek, jetzt);
+    gleicheAb(s, jetzt);
   }
   const zeitText = sek => String(Math.floor(sek / 60)).padStart(2, '0') + ':' + String(sek % 60).padStart(2, '0');
 
@@ -75,10 +114,11 @@
     const a = {
       id: neueId(), zeit: sekunde(s, jetzt), halbzeit: s.uhr.halbzeit, aktion,
       spielerId: f.spieler ? spielerId || '' : '', assistId: '',
-      torwartId: f.torwart ? s.torwartId : '', zone: '', abwehr: '', gegnerId: ''
+      torwartId: f.torwart ? s.torwartId : '', zone: '', abwehr: '', gegnerId: '', folge: s.folge = (s.folge || 0) + 1
     };
     s.aktionen.push(a);
     s.verlauf.push({ typ: 'neu', id: a.id });
+    gleicheAb(s, jetzt);
     return a;
   }
 
@@ -107,9 +147,14 @@
     const a = s.aktionen.find(x => x.id === id);
     if (!a) return null;
     s.verlauf.push({ typ: 'geaendert', vorher: Object.assign({}, a) });
+    /* Ein von Hand gewählter Torwart bleibt, auch wenn später Wechsel nachgetragen werden. */
+    if (werte.torwartId !== undefined && werte.torwartId !== a.torwartId) a.twFest = !!werte.torwartId;
+    const twFest = a.twFest;
     Object.assign(a, werte);
-    if (felder(a.aktion).torwart && !a.torwartId) a.torwartId = s.torwartId;
+    if (twFest !== undefined) a.twFest = twFest;
+    if (felder(a.aktion).torwart && !a.torwartId && !s.aufstellung) a.torwartId = s.torwartId;
     bereinige(a);
+    gleicheAb(s);
     return a;
   }
 
@@ -118,14 +163,27 @@
     if (i < 0) return;
     s.verlauf.push({ typ: 'geloescht', index: i, vorher: s.aktionen[i] });
     s.aktionen.splice(i, 1);
+    gleicheAb(s);
   }
 
   function rueckgaengig(s) {
     const v = s.verlauf.pop();
     if (!v) return null;
+    if (v.typ === 'wechselNeu') {
+      s.wechsel = s.wechsel.filter(w => w.id !== v.id);
+      gleicheAb(s);
+      return { typ: v.typ };
+    }
+    if (v.typ === 'aufstellung') {
+      Object.assign(s, JSON.parse(JSON.stringify(v.vorher)));
+      gleicheAb(s);
+      return { typ: v.typ };
+    }
     if (v.typ === 'neu') {
       const i = s.aktionen.findIndex(x => x.id === v.id);
-      return { typ: v.typ, aktion: s.aktionen.splice(i, 1)[0] };
+      const aktion = s.aktionen.splice(i, 1)[0];
+      gleicheAb(s);
+      return { typ: v.typ, aktion };
     }
     if (v.typ === 'geloescht') {
       s.aktionen.splice(v.index, 0, v.vorher);
@@ -133,13 +191,20 @@
       const i = s.aktionen.findIndex(x => x.id === v.vorher.id);
       s.aktionen[i] = v.vorher;
     }
+    gleicheAb(s);
     return { typ: v.typ, aktion: v.vorher };
   }
 
   /* Alle IDs, auf die Aktionen zeigen, auch solche, die „Rückgängig“ zurückholen kann. */
   function benutzteIds(s) {
-    const alle = s.aktionen.concat(s.verlauf.map(v => v.vorher).filter(Boolean));
-    return new Set(alle.flatMap(a => [a.spielerId, a.assistId, a.torwartId, a.gegnerId]).filter(Boolean));
+    const vorher = s.verlauf.filter(v => v.typ !== 'aufstellung').map(v => v.vorher).filter(Boolean);
+    const staende = [s, ...s.verlauf.filter(v => v.typ === 'aufstellung').map(v => v.vorher)];
+    const ids = s.aktionen.concat(vorher).flatMap(a => [a.spielerId, a.assistId, a.torwartId, a.gegnerId]);
+    staende.forEach(x => {
+      if (x.aufstellung) ids.push(...x.aufstellung.feld);
+      (x.wechsel || []).forEach(w => ids.push(...w.raus, ...w.rein));
+    });
+    return new Set(ids.filter(Boolean));
   }
   /* Eingegebene Gegnernummern übernehmen: je Nummer ein Eintrag, benutzte Einträge bleiben immer. */
   function neuerGegnerkader(s, nummern) {
@@ -164,11 +229,15 @@
   }
 
   function strafen(s, jetzt) {
-    const t = uhrMs(s, jetzt) / 1000;
+    const t = gespielt(s, s.uhr.halbzeit, uhrMs(s, jetzt) / 1000);
     return s.aktionen
       .filter(a => ['Z', 'K', 'z', 'rk'].includes(a.aktion))
-      .map(a => ({ a, vfv: a.aktion === 'Z' || a.aktion === 'K', rest: Math.ceil(a.zeit + STRAFE_SEK - t) }))
-      .filter(x => x.rest > 0 && x.rest <= STRAFE_SEK);
+      .map(a => ({ a, vfv: a.aktion === 'Z' || a.aktion === 'K', rest: Math.min(STRAFE_SEK, Math.ceil(gespielt(s, a.halbzeit, a.zeit) + STRAFE_SEK - t)) }))
+      .filter(x => x.rest > 0)
+      /* 2 Minuten und Rot für denselben Spieler: nur einmal anzeigen, mit der längsten Restzeit */
+      .sort((x, y) => y.rest - x.rest)
+      .filter((x, i, l) => !(x.a.spielerId || x.a.gegnerId) || l.findIndex(y => y.vfv === x.vfv && y.a.spielerId === x.a.spielerId && y.a.gegnerId === x.a.gegnerId) === i)
+      .sort((x, y) => x.rest - y.rest);
   }
 
   const zeitstrafen = (s, spielerId) => s.aktionen.filter(a => a.aktion === 'Z' && a.spielerId === spielerId).length;
@@ -185,7 +254,7 @@
   function lade(speicher, id) {
     try {
       const s = JSON.parse(speicher.getItem(PRAEFIX + id));
-      return s && s.id && Array.isArray(s.aktionen) && Array.isArray(s.spieler) && s.uhr ? s : null;
+      return s && s.id && Array.isArray(s.aktionen) && Array.isArray(s.spieler) && s.uhr ? vervollstaendige(s) : null;
     } catch (e) { return null; }
   }
   /* Beschädigte Einträge werden gemeldet, aber nie überschrieben oder gelöscht. */
@@ -212,7 +281,7 @@
 
   root.Logik = {
     VFV, GEGNER, AUSZEIT, NAMEN, ZONEN, ABWEHR, PRAEFIX, AKTIV,
-    felder, istVfv, neueId, neuesSpiel,
+    STRAFE_SEK, felder, istVfv, neueId, neuesSpiel, vervollstaendige, ende1, gespielt, beendeHalbzeit, zurueckZurErsten,
     uhrMs, sekunde, laeuft, start, pause, stelleUhr, setzeHalbzeit, zeitText,
     fuegeHinzu, ergaenze, aendere, loesche, rueckgaengig,
     stand, strafen, benutzteIds, neuerGegnerkader, unbekannteSpieler, zeitstrafen, auszeiten, doppelteNummer, speichere, lade, liste, entferne, begonnen, spielLaeuft

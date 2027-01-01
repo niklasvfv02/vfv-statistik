@@ -1,4 +1,4 @@
 {
-  "version": "1.0.0",
-  "dateien": ["index.html", "style.css", "helfer.js", "logic.js", "austausch.js", "auswertung.js", "demo.js", "ui.js", "seiten.js", "paket.js", "offline.js", "start.js", "manifest.webmanifest", "icon-180.png", "icon-512.png"]
+  "version": "1.1.0",
+  "dateien": ["index.html", "style.css", "helfer.js", "logic.js", "spielzeit.js", "austausch.js", "auswertung.js", "demo.js", "ui.js", "seiten.js", "paket.js", "offline.js", "start.js", "manifest.webmanifest", "icon-180.png", "icon-512.png"]
 }
