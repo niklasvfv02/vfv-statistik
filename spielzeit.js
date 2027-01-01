@@ -22,8 +22,19 @@
       .map(x => {
         const id = x.a.spielerId;
         if (x.a.aktion === 'Z') zaehler[id] = (zaehler[id] || 0) + 1;
-        return { spielerId: id, halbzeit: x.halbzeit, folge: x.folge, g: x.g, bis: x.g + L.STRAFE_SEK, dauerhaft: x.a.aktion === 'K' || zaehler[id] >= 3 };
+        return { spielerId: id, halbzeit: x.halbzeit, folge: x.folge, g: x.g, bis: x.g + L.strafDauer(x.a), dauerhaft: x.a.aktion === 'K' || zaehler[id] >= 3 };
       });
+  }
+
+  /* Strafen gegen Trainer oder Bank: Die Mannschaft spielt einen weniger, ohne dass feststeht, wer geht.
+     Bei 2+2 sind es zwei Aktionen, aber nur ein Platz weniger. */
+  function bankstrafen(s) {
+    const je = new Map();
+    s.aktionen.filter(a => (a.aktion === 'Z' || a.aktion === 'K') && !a.spielerId && a.zusatz && a.zusatz.bank).forEach(a => {
+      const x = schluessel(s, a);
+      je.set(a.gruppe, Object.assign(x, { bis: x.g + L.strafDauer(a) }));
+    });
+    return [...je.values()];
   }
 
   /* Spielt alle Ereignisse der Reihe nach durch.
@@ -111,7 +122,7 @@
       const rest = Math.ceil(x.bis - Math.max(x.g, bis));
       if (x.bis > bis) strafe.set(x.spielerId, Math.max(rest, strafe.get(x.spielerId) || 0));
     });
-    const erlaubt = PLAETZE - strafe.size;
+    const erlaubt = PLAETZE - strafe.size - bankstrafen(s).filter(x => x.bis > bis).length;
     return { aktiv: aktiv(s), feld: [...r.feld.keys()], tw: r.tw, strafe, gesperrt, erlaubt, frei: aktiv(s) ? erlaubt - r.feld.size : 0 };
   }
 
@@ -197,5 +208,5 @@
     .sort((a, b) => a.gVon - b.gVon)
     .map(e => ({ spielerId: e.spielerId, torwart: e.torwart, von: e.von, bis: e.bis }));
 
-  root.Spielzeit = { PLAETZE, aktiv, jetztG, sperren, zustand, vor, gleicheAb, setzeAufstellung, wechsle, aendereWechsel, loescheWechsel, werte, sekunden, spielzeiten };
+  root.Spielzeit = { PLAETZE, aktiv, jetztG, sperren, bankstrafen, zustand, vor, gleicheAb, setzeAufstellung, wechsle, aendereWechsel, loescheWechsel, werte, sekunden, spielzeiten };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

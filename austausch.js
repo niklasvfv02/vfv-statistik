@@ -4,12 +4,28 @@
   const L = root.Logik;
 
   /* ---------- Export ---------- */
+  const EREIGNIS = { zweimin: '2min' };
+  const WURF = { tor: 1, parade: 1, fehlwurf: 1 };
+  function zusatzangaben(s) {
+    return s.aktionen.filter(a => a.zusatz && !a.zusatz.neben).map(a => {
+      const z = a.zusatz;
+      return Object.assign(z.bank ? { bank: true } : {}, {
+        id: a.gruppe, aktionIds: s.aktionen.filter(x => x.gruppe === a.gruppe && x.aktion !== 'x').map(x => x.id),
+        zeit: a.zeit, halbzeit: a.halbzeit, team: z.team, ereignis: EREIGNIS[z.ereignis] || z.ereignis,
+        phase: z.phase || '', wurfart: z.wurfart || '', seite: z.seite || '', platzierung: z.platzierung || 0,
+        folge: WURF[z.ereignis] ? z.folge || '' : '', art: z.ereignis === 'freiwurf' ? z.entscheidung || '' : z.art || '',
+        siebenGegenSechs: !!z.siebenGegenSechs, leeresTor: !!z.leeresTor, abwehrfehler: !!z.abwehrfehler
+      });
+    });
+  }
+
   function statistik(s, erstellt) {
     const d = {
       format: 'vfv-statistik', version: 1, spielId: s.spielId, team: s.team, gegner: s.gegner, datum: s.datum, erstellt,
       halbzeitSekunden: s.halbzeitSekunden, stand: L.stand(s), torwartId: s.torwartId, notiz: s.notiz || '',
       gegnerkader: s.gegnerkader.map(g => ({ id: g.id, nr: g.nr, name: g.name, pos: g.pos })),
-      aktionen: s.aktionen.map(a => ({
+      /* „x“ hat kein Kürzel und bleibt in der App */
+      aktionen: s.aktionen.filter(a => a.aktion !== 'x').map(a => ({
         id: a.id, zeit: a.zeit, halbzeit: a.halbzeit, aktion: a.aktion, spielerId: a.spielerId, assistId: a.assistId,
         torwartId: a.torwartId, zone: a.zone, abwehr: a.abwehr, gegnerId: a.gegnerId
       }))
@@ -17,6 +33,8 @@
     /* freiwilliges Feld, nur wenn eine Aufstellung erfasst wurde */
     const zeiten = s.aufstellung ? root.Spielzeit.spielzeiten(s, Date.now()) : [];
     if (zeiten.length) d.spielzeiten = zeiten;
+    /* nur wenn im Menü eingeschaltet */
+    if (s.zusatzExport) d.zusatz = zusatzangaben(s);
     if (!s.spielId) d.spieler = s.spieler.map(p => ({ id: p.id, nr: p.nr, name: p.name, pos: p.pos }));
     return d;
   }
@@ -79,11 +97,24 @@
   }
 
   const kopie = p => ({ id: p.id, nr: p.nr, name: p.name, pos: p.pos });
+  /* Logos sind Beiwerk: Ein unbrauchbares wird weggelassen, das Spiel wird trotzdem geladen.
+     Nur eingebettete Pixelbilder, nie eine Adresse im Netz und kein SVG. */
+  const BILD = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+={0,2}$/;
+  function logosAus(x) {
+    const l = {};
+    if (istObjekt(x)) ['vfv', 'gegner'].forEach(k => { if (istText(x[k]) && x[k].length <= 100000 && BILD.test(x[k])) l[k] = x[k]; });
+    return Object.keys(l).length ? l : null;
+  }
+  function mitLogos(s, x) {
+    const l = logosAus(x);
+    if (l) s.logos = l; else delete s.logos;
+    return s;
+  }
   function spielAusPlaner(d) {
-    return L.neuesSpiel({
+    return mitLogos(L.neuesSpiel({
       spielId: d.spielId, team: d.team, gegner: d.gegner, datum: d.datum, anwurf: d.anwurf, heim: d.heim,
       planerIds: d.spieler.map(p => p.id), spieler: d.spieler.map(kopie), gegnerkader: d.gegnerkader.map(kopie)
-    });
+    }), d.logos);
   }
 
   function pruefeAktion(a, wo, fehler) {
@@ -124,6 +155,7 @@
       const wo = 'Verlauf ' + (i + 1) + ': ';
       if (istObjekt(v) && (v.typ === 'neu' || v.typ === 'wechselNeu') && istText(v.id)) return;
       if (istObjekt(v) && v.typ === 'aufstellung' && istObjekt(v.vorher) && istStart(v.vorher.aufstellung) && istWechsel(v.vorher.wechsel) && istText(v.vorher.torwartId)) return;
+      if (istObjekt(v) && v.typ === 'gruppe' && Array.isArray(v.neu) && v.neu.every(istText) && Array.isArray(v.alt) && v.alt.every(x => istObjekt(x) && istZahl(x.index, 0, 100000))) return v.alt.forEach(x => pruefeAktion(x.a, wo, fehler));
       if (istObjekt(v) && v.typ === 'geaendert') return pruefeAktion(v.vorher, wo, fehler);
       if (istObjekt(v) && v.typ === 'geloescht' && istZahl(v.index, 0, 100000)) return pruefeAktion(v.vorher, wo, fehler);
       fehler.push(wo + 'ungültig.');
@@ -143,7 +175,7 @@
     }
     if (d.format === 'vfv-sicherung') {
       const fehler = pruefeSicherung(d);
-      return fehler.length ? { fehler } : { art: 'sicherung', spiel: L.vervollstaendige(d.spiel) };
+      return fehler.length ? { fehler } : { art: 'sicherung', spiel: mitLogos(L.vervollstaendige(d.spiel), d.spiel.logos) };
     }
     if (d.format === 'vfv-statistik') return { fehler: ['Das ist eine Statistik-Datei für den Planer. Zum Wiederherstellen brauchst du eine Datei, die mit „Sicherung_“ beginnt.'] };
     return { fehler: ['Die Datei gehört nicht zu dieser App.'] };

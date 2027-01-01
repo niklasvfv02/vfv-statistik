@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="theme-color" content="#12232e">
@@ -25,6 +25,7 @@
       <section id="rechts" aria-label="Aktion"></section>
     </main>
   </div>
+  <div id="neu"></div>
   <div id="meldung" role="status"></div>
   <div id="dialog" hidden></div>
   <script src="helfer.js"></script>
@@ -34,6 +35,8 @@
   <script src="auswertung.js"></script>
   <script src="demo.js"></script>
   <script src="ui.js"></script>
+  <script src="ereignis.js"></script>
+  <script src="neu.js"></script>
   <script src="paket.js"></script>
   <script src="offline.js"></script>
   <script src="seiten.js"></script>

@@ -12,7 +12,8 @@
     ['f', 'Wurf vorbei'], ['v', '7m vorbei'], ['z', '2 Min Gegner'], ['rk', 'Rote Karte Gegner']
   ];
   const AUSZEIT = [['ao', 'Auszeit VfV'], ['ag', 'Auszeit Gegner']];
-  const NAMEN = Object.fromEntries([...VFV, ...GEGNER, ...AUSZEIT]);
+  /* „x“: nur in der App erfasst, ohne Kürzel für den Planer (siehe ereignis.js) */
+  const NAMEN = Object.fromEntries([...VFV, ...GEGNER, ...AUSZEIT, ['x', 'Nur in der App']]);
   const ZONEN = ['LA', 'RL', 'RM', 'RR', 'RA', 'KM', 'DL', 'DR', 'GS'];
   const ABWEHR = { DL: ['ML', 'HL', 'AL', 'VM'], DR: ['AR', 'HR', 'MR', 'VM'] };
   const STRAFE_SEK = 120;
@@ -34,7 +35,7 @@
     return Object.assign({
       id: neueId(), spielId: '', team: 'mc', gegner: '', datum: '', anwurf: '', heim: true, notiz: '',
       exportiert: '', geaendertAm: 0, planerIds: [],
-      halbzeitSekunden: 1500, spieler: [], gegnerkader: [],
+      ansicht: 'neu', halbzeitSekunden: 1500, spieler: [], gegnerkader: [],
       torwartId: tw ? tw.id : '', aktionen: [], verlauf: [],
       uhr: { halbzeit: 1, ms: 0, laeuftSeit: null },
       aufstellung: null, wechsel: [], ende1: null, folge: 0
@@ -68,6 +69,7 @@
     if (laeuft(s, jetzt) || uhrMs(s, jetzt) >= halbEnde(s)) return;
     s.uhr.ms = uhrMs(s, jetzt);
     s.uhr.laeuftSeit = jetzt;
+    delete s.beendet;
     rueckeNach(s);
   }
   /* Läuft die Uhr von einer früheren Zeit weiter, rücken spätere Wechsel und Strafen auf diese Zeit:
@@ -75,7 +77,10 @@
   function rueckeNach(s) {
     const sek = Math.floor(s.uhr.ms / 1000);
     const strafen = s.aktionen.filter(a => ['Z', 'K', 'z', 'rk'].includes(a.aktion));
-    [s.aufstellung, ...(s.wechsel || []), ...strafen].forEach(w => { if (w && w.halbzeit === s.uhr.halbzeit && w.zeit > sek) w.zeit = sek; });
+    /* Was zum selben Ereignis gehört, rückt gemeinsam */
+    const gruppen = new Set(strafen.map(a => a.gruppe).filter(Boolean));
+    const dazu = s.aktionen.filter(a => gruppen.has(a.gruppe) && !strafen.includes(a));
+    [s.aufstellung, ...(s.wechsel || []), ...strafen, ...dazu].forEach(w => { if (w && w.halbzeit === s.uhr.halbzeit && w.zeit > sek) w.zeit = sek; });
   }
   function pause(s, jetzt) {
     s.uhr.ms = uhrMs(s, jetzt);
@@ -169,6 +174,13 @@
   function rueckgaengig(s) {
     const v = s.verlauf.pop();
     if (!v) return null;
+    if (v.typ === 'gruppe') {
+      const weg = s.aktionen.filter(a => v.neu.includes(a.id));
+      s.aktionen = s.aktionen.filter(a => !v.neu.includes(a.id));
+      v.alt.forEach(x => s.aktionen.splice(x.index, 0, x.a));
+      gleicheAb(s);
+      return { typ: v.typ, aktion: v.alt.length ? v.alt[0].a : weg[0] };
+    }
     if (v.typ === 'wechselNeu') {
       s.wechsel = s.wechsel.filter(w => w.id !== v.id);
       gleicheAb(s);
@@ -197,9 +209,9 @@
 
   /* Alle IDs, auf die Aktionen zeigen, auch solche, die „Rückgängig“ zurückholen kann. */
   function benutzteIds(s) {
-    const vorher = s.verlauf.filter(v => v.typ !== 'aufstellung').map(v => v.vorher).filter(Boolean);
+    const vorher = s.verlauf.filter(v => v.typ !== 'aufstellung').flatMap(v => v.typ === 'gruppe' ? v.alt.map(x => x.a) : [v.vorher]).filter(Boolean);
     const staende = [s, ...s.verlauf.filter(v => v.typ === 'aufstellung').map(v => v.vorher)];
-    const ids = s.aktionen.concat(vorher).flatMap(a => [a.spielerId, a.assistId, a.torwartId, a.gegnerId]);
+    const ids = s.aktionen.concat(vorher).flatMap(a => { const x = a.zusatz || {}; return [a.spielerId, a.assistId, a.torwartId, a.gegnerId, x.wer, x.assist, x.torwart, x.abwehr, x.geholt]; });
     staende.forEach(x => {
       if (x.aufstellung) ids.push(...x.aufstellung.feld);
       (x.wechsel || []).forEach(w => ids.push(...w.raus, ...w.rein));
@@ -228,15 +240,17 @@
     ];
   }
 
+  /* 2 Minuten; bei 2+2 vier */
+  const strafDauer = a => (a.zusatz && a.zusatz.strafSek) || STRAFE_SEK;
   function strafen(s, jetzt) {
     const t = gespielt(s, s.uhr.halbzeit, uhrMs(s, jetzt) / 1000);
     return s.aktionen
       .filter(a => ['Z', 'K', 'z', 'rk'].includes(a.aktion))
-      .map(a => ({ a, vfv: a.aktion === 'Z' || a.aktion === 'K', rest: Math.min(STRAFE_SEK, Math.ceil(gespielt(s, a.halbzeit, a.zeit) + STRAFE_SEK - t)) }))
+      .map(a => ({ a, vfv: a.aktion === 'Z' || a.aktion === 'K', rest: Math.min(strafDauer(a), Math.ceil(gespielt(s, a.halbzeit, a.zeit) + strafDauer(a) - t)) }))
       .filter(x => x.rest > 0)
       /* 2 Minuten und Rot für denselben Spieler: nur einmal anzeigen, mit der längsten Restzeit */
       .sort((x, y) => y.rest - x.rest)
-      .filter((x, i, l) => !(x.a.spielerId || x.a.gegnerId) || l.findIndex(y => y.vfv === x.vfv && y.a.spielerId === x.a.spielerId && y.a.gegnerId === x.a.gegnerId) === i)
+      .filter((x, i, l) => l.findIndex(y => x.a.spielerId || x.a.gegnerId ? y.vfv === x.vfv && y.a.spielerId === x.a.spielerId && y.a.gegnerId === x.a.gegnerId : y.a === x.a || (!!x.a.gruppe && y.a.gruppe === x.a.gruppe)) === i)
       .sort((x, y) => x.rest - y.rest);
   }
 
@@ -275,13 +289,13 @@
   /* Läuft das Spiel noch? Dann darf kein Update eingespielt werden. */
   function spielLaeuft(s, jetzt) {
     if (s.uhr.laeuftSeit !== null && laeuft(s, jetzt)) return true;
-    const fertig = s.uhr.halbzeit === 2 && uhrMs(s, jetzt) >= halbEnde(s);
+    const fertig = !!s.beendet || (s.uhr.halbzeit === 2 && uhrMs(s, jetzt) >= halbEnde(s));
     return begonnen(s) && !fertig && jetzt - s.geaendertAm < 6 * 3600 * 1000;
   }
 
   root.Logik = {
     VFV, GEGNER, AUSZEIT, NAMEN, ZONEN, ABWEHR, PRAEFIX, AKTIV,
-    STRAFE_SEK, felder, istVfv, neueId, neuesSpiel, vervollstaendige, ende1, gespielt, beendeHalbzeit, zurueckZurErsten,
+    STRAFE_SEK, strafDauer, felder, istVfv, neueId, neuesSpiel, vervollstaendige, ende1, gespielt, beendeHalbzeit, zurueckZurErsten,
     uhrMs, sekunde, laeuft, start, pause, stelleUhr, setzeHalbzeit, zeitText,
     fuegeHinzu, ergaenze, aendere, loesche, rueckgaengig,
     stand, strafen, benutzteIds, neuerGegnerkader, unbekannteSpieler, zeitstrafen, auszeiten, doppelteNummer, speichere, lade, liste, entferne, begonnen, spielLaeuft

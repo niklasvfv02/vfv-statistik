@@ -9,7 +9,7 @@
   const nachNr = liste => [...liste].sort((a, b) => a.nr - b.nr);
 
   function zeige(...inhalt) {
-    document.body.classList.remove('im-spiel');
+    document.body.classList.remove('im-spiel', 'im-neu');
     $('seite').replaceChildren(el('div', { class: 'blatt' }, inhalt));
     $('seite').scrollTop = 0;
   }
@@ -89,7 +89,12 @@
     };
     if (!vorhanden) return weiter();
     const alsKopie = knopf('Zusätzlich als neues Spiel anlegen', () => { neu.id = L.neueId(); weiter(); });
-    const oeffnen = knopf('Vorhandenes Spiel öffnen', () => { zu(); spielOeffnen(vorhanden); }, { class: 'gruen' });
+    const oeffnen = knopf('Vorhandenes Spiel öffnen', () => {
+      zu();
+      /* Neue Logos aus dem Planer kommen dazu, sonst bleibt das Spiel unverändert */
+      if (r.art === 'planer' && neu.logos) { vorhanden.logos = Object.assign({}, vorhanden.logos, neu.logos); speichere(vorhanden); }
+      spielOeffnen(vorhanden);
+    }, { class: 'gruen' });
     const ersetzen = r.art === 'sicherung' && knopf('Vorhandenes durch die Sicherung ersetzen', () => {
       dialog('Wirklich ersetzen?', el('p', {}, 'Auf dem iPad: ' + vorhanden.aktionen.length + ' Aktionen. In der Sicherung: ' + neu.aktionen.length + ' Aktionen. Der Stand auf dem iPad geht verloren.'),
         el('div', { class: 'reihe' }, abbrechen(), knopf('Ja, ersetzen', weiter)));
@@ -134,7 +139,7 @@
     return el('div', { class: 'karte' },
       el('div', {},
         el('b', {}, titel(s) + '  ' + L.stand(s).join(' : ')),
-        el('p', {}, datumText(s.datum) + (s.anwurf ? ', ' + s.anwurf + ' Uhr' : '') + ' · ' + s.aktionen.length + ' Aktionen · ' + (exportiert ? '✓ exportiert' : 'nicht exportiert'))),
+        el('p', {}, datumText(s.datum) + (s.anwurf ? ', ' + s.anwurf + ' Uhr' : '') + ', ' + s.aktionen.length + ' Aktionen, ' + (exportiert ? '✓ exportiert' : 'nicht exportiert'))),
       el('div', { class: 'reihe' },
         knopf('Öffnen', () => spielOeffnen(s), { class: 'gruen' }),
         knopf('Auswertung', () => auswertung(s)),
@@ -290,7 +295,7 @@
     const feld = el('div', { class: 'wurfbild' }, el('div', { class: 'tor' }, 'TOR'), L.ZONEN.map(z => {
       const w = b.zonen[z];
       const abwehr = Object.entries(w.abwehr).map(([k, n]) => k + ' ' + n).join(', ');
-      const d = el('div', { class: 'zone' }, el('b', {}, z), el('span', {}, w.wuerfe ? w.tore + '/' + w.wuerfe + ' · ' + w.quote : '–'), el('small', {}, abwehr));
+      const d = el('div', { class: 'zone' }, el('b', {}, z), el('span', {}, w.wuerfe ? w.tore + '/' + w.wuerfe + '\u2003' + w.quote : '–'), el('small', {}, abwehr));
       d.style.gridArea = z;
       if (w.tore) d.style.background = 'rgba(var(--waerme), calc(var(--waerme-max) * ' + (0.25 + 0.75 * w.tore / w.wuerfe).toFixed(3) + '))';
       return d;
@@ -349,8 +354,8 @@
   }
   /* Eigene Ansicht nur für die Spielzeiten */
   function spielzeiten(s, sortierung) {
-    const zurueck = () => knopf('← Zurück zum Spiel', () => window.Spielansicht.oeffne(s), { class: 'gruen' });
-    zeige(zurueck(), el('h1', {}, 'Spielzeiten'), el('p', {}, titel(s) + ' · Stand der Uhr ' + L.zeitText(L.sekunde(s, Date.now()))), spielzeitTeil(s, sortierung), zurueck());
+    const zurueck = () => knopf('Zurück zum Spiel', () => window.Spielansicht.oeffne(s), { class: 'seite-zurueck' });
+    zeige(zurueck(), el('h1', {}, 'Spielzeiten'), el('p', {}, titel(s) + ', Stand der Uhr ' + L.zeitText(L.sekunde(s, Date.now()))), spielzeitTeil(s, sortierung), zurueck());
   }
 
   function auswertung(s, ausSpiel) {
@@ -361,14 +366,14 @@
     const stand = L.stand(s), halb = L.stand(s, 1);
     const notiz = el('input', { value: s.notiz || '', autocomplete: 'off' });
     notiz.addEventListener('change', () => { s.notiz = notiz.value; speichere(s); });
-    const zurueck = () => knopf(ausSpiel ? '← Zurück zum Spiel' : '← Zur Startseite', () => ausSpiel ? window.Spielansicht.oeffne(s) : start(), { class: 'gruen' });
+    const zurueck = () => knopf(ausSpiel ? 'Zurück zum Spiel' : 'Zur Startseite', () => ausSpiel ? window.Spielansicht.oeffne(s) : start(), { class: 'seite-zurueck' });
     const gegner = W.gegenspieler(s);
 
     zeige(
       zurueck(),
       el('h1', {}, titel(s)),
       el('p', { class: 'gross' }, stand.join(' : ')),
-      el('p', { class: 'mitte' }, 'Halbzeitstand ' + halb.join(' : ') + ' · ' + datumText(s.datum) + ' · Anzeige immer VfV : Gegner'),
+      el('p', { class: 'mitte' }, 'Halbzeitstand ' + halb.join(' : ') + ', ' + datumText(s.datum) + ', Anzeige immer VfV : Gegner'),
       el('h2', {}, 'Spieler'),
       tabelle(['Spieler', 'Tore', 'Fehlwürfe', 'Quote', '7m', 'Assists', 'Techn. Fehler', 'Pass/Fang', '2 Min', 'Gelb', 'Rot'],
         werte.map(w => ['#' + w.spieler.nr + ' ' + w.spieler.name, w.tore, w.fehl, w.quote, w.siebenWuerfe ? w.siebenTore + '/' + w.siebenWuerfe : '–', w.assists, w.tf, w.pf, w.zweiMin, w.gelb, w.rot])
@@ -392,7 +397,7 @@
       el('p', { class: 'klein' }, 'Dicke grüne Linie: VfV. Dünne rote Linie: Gegner. Gestrichelt: Halbzeit.'),
       tabelle(['Zeit', 'Stand', 'Tor durch'], verlauf.map(v => {
         const a = v.aktion, g = s.gegnerkader.find(x => x.id === a.gegnerId);
-        return [L.zeitText(a.zeit), v.vfv + ' : ' + v.geg, a.spielerId ? name(a.spielerId) : 'Gegner' + (g ? ' #' + g.nr : '')];
+        return [L.zeitText(a.zeit), v.vfv + ' : ' + v.geg, a.spielerId ? name(a.spielerId) : L.istVfv(a.aktion) ? 'VfV (ohne Schütze)' : 'Gegner' + (g ? ' #' + g.nr : '')];
       })),
       el('label', {}, 'Notiz', notiz),
       el('div', { class: 'reihe unten' },

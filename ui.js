@@ -30,7 +30,7 @@
   const offeneAktion = () => spiel.aktionen.find(a => a.id === ui.offen);
   function beschreibe(a) {
     const wer = a.spielerId ? nr(a.spielerId) : (gegnerVon(a.gegnerId) ? 'Gegner ' + gegnerVon(a.gegnerId).nr : '');
-    return L.NAMEN[a.aktion] + (wer ? ' ' + wer : '') + (a.zone ? ' · ' + a.zone : '') + (a.abwehr ? ' gegen ' + a.abwehr : '') + (a.assistId ? ' · Assist ' + nr(a.assistId) : '');
+    return (a.aktion === 'x' ? window.Ereignis.benenne(a) : L.NAMEN[a.aktion]) + (wer ? ' ' + wer : '') + (a.zone ? ' · ' + a.zone : '') + (a.abwehr ? ' gegen ' + a.abwehr : '') + (a.assistId ? ' · Assist ' + nr(a.assistId) : '');
   }
   const wechselText = w => [w.raus.length ? 'raus ' + w.raus.map(nr).join(', ') : '', w.rein.length ? 'rein ' + w.rein.map(nr).join(', ') : ''].filter(Boolean).join(' · ') || 'Torwart geändert';
 
@@ -38,7 +38,9 @@
     try { L.speichere(localStorage, spiel, Date.now()); }
     catch (e) { melde('ACHTUNG: Speichern fehlgeschlagen! Bitte sofort eine Zwischensicherung speichern.', true); }
   }
-  function geaendert() { speichern(); zeichne(); }
+  /* Nutzt die neue Ansicht einen Dialog von hier, zeichnet sie selbst neu */
+  let fremd = null;
+  function geaendert() { speichern(); if (fremd) fremd(); else zeichne(); }
 
   /* ---------- Erfassen ---------- */
   /* Die Reihenfolge ist egal: Was vor Spieler oder Aktion angetippt wird, ist in ui.vor vorgemerkt. */
@@ -420,13 +422,17 @@
 
   /* ---------- Rechte Hälfte: Aktion ---------- */
   function spielfeld(a) {
+    const an = !ui.wechsel, zone = a ? a.zone : ui.vor.zone;
+    return zonenfeld(an ? zone : '', an, c => angabe({ zone: c }));
+  }
+  /* Das Zonenfeld, auch für die Fenster der neuen Ansicht */
+  function zonenfeld(zone, an, beim) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = (tag, attr, text) => { const e = document.createElementNS(ns, tag); Object.entries(attr).forEach(([k, v]) => e.setAttribute(k, v)); if (text) e.textContent = text; return e; };
-    const an = !ui.wechsel, zone = a ? a.zone : ui.vor.zone;
     const bild = svg('svg', { viewBox: '0 0 360 300', class: 'spielfeld' + (an ? ' an' : ''), role: 'group', 'aria-label': 'Wurfzonen' });
     FELD.forEach(([c, pfad]) => {
       const p = svg('path', { d: pfad, class: 'zone' + (an && zone === c ? ' gewaehlt' : ''), 'data-zone': c, role: 'button', 'aria-label': 'Zone ' + c, 'aria-disabled': String(!an) });
-      p.addEventListener('click', () => { if (an) angabe({ zone: c }); });
+      p.addEventListener('click', () => { if (an) beim(c); });
       bild.append(p);
     });
     const linien = svg('g', { class: 'linien' });
@@ -531,7 +537,8 @@
         knopf('Zwischensicherung speichern', () => { zu(); window.Seiten.sichere(spiel); }, { class: 'gruen' }),
         knopf('Statistik für den Planer exportieren', () => { zu(); window.Seiten.exportiere(spiel); }),
         knopf('Spiel-Einstellungen', gehe(s => window.Seiten.einrichten(s))),
-        knopf('Zur Startseite', gehe(() => window.Seiten.start(), false))),
+        knopf('Zur Startseite', gehe(() => window.Seiten.start(), false)),
+        knopf('Neue Ansicht ausprobieren', () => { zu(); ui.wechsel = null; spiel.ansicht = 'neu'; speichern(); schliesse(true); window.NeueAnsicht.oeffne(spiel); })),
       abbrechen('Schließen'));
   }
   function torwartDialog() {
@@ -598,6 +605,7 @@
   function bearbeiteDialog(id) {
     const original = spiel.aktionen.find(a => a.id === id);
     if (!original) return;
+    if (original.gruppe) return melde('Dieses Ereignis änderst du in der neuen Ansicht (Menü → „Neue Ansicht ausprobieren“).', true);
     const w = Object.assign({}, original);
     const box = el('div', { class: 'liste' });
     function baue() {
@@ -711,7 +719,10 @@
   }, 250);
 
   function oeffne(neuesSpiel) {
+    /* Nur Spiele, bei denen die neue Ansicht ausdrücklich gewählt wurde */
+    if (neuesSpiel.ansicht === 'neu') return window.NeueAnsicht.oeffne(neuesSpiel);
     spiel = L.vervollstaendige(neuesSpiel);
+    fremd = null;
     Object.assign(ui, { gewaehlt: '', wartend: '', offen: '', wechsel: null, frage: '', bestaetigt: '', vor: {} });
     document.body.classList.add('im-spiel');
     try { localStorage.setItem(L.AKTIV, spiel.id); } catch (e) { /* Speichern meldet den Fehler */ }
@@ -726,5 +737,11 @@
     if (sperre) sperre.release().catch(() => {});
     sperre = null;
   }
-  window.Spielansicht = { oeffne };
+  /* Für die neue Ansicht: Einträge der bisherigen Erfassung und Wechsel korrigieren */
+  function leihe(s, neuZeichnen) { spiel = s; fremd = neuZeichnen; ui.offen = ui.frage = ''; ui.wechsel = null; }
+  window.Spielansicht = { zonenfeld,
+    oeffne,
+    bearbeite: (s, id, neuZeichnen) => { leihe(s, neuZeichnen); bearbeiteDialog(id); },
+    wechselListe: (s, neuZeichnen) => { leihe(s, neuZeichnen); wechselListe(); }
+  };
 })();
